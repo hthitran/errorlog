@@ -1,6 +1,7 @@
 import type {
   ErrorSeverity,
   ListeningPart,
+  PracticeScope,
   ReadingErrorGroup,
   ReadingPart,
   ReviewStatus,
@@ -19,6 +20,43 @@ export const ALL_PARTS: ToeicPart[] = [
 
 export const LISTENING_PARTS: ListeningPart[] = ['Part 1', 'Part 2', 'Part 3', 'Part 4'];
 export const READING_PARTS: ReadingPart[] = ['Part 5', 'Part 6', 'Part 7'];
+
+export const TOEIC_TEST_SETS = [
+  'ETS 2019',
+  'ETS 2020',
+  'ETS 2021',
+  'ETS 2022',
+  'ETS 2023',
+  'ETS 2024',
+  'ETS 2026',
+  'YBM VOL 1',
+  'YBM VOL 2',
+  'SINAGONG 850',
+  'SINAGONG 950',
+] as const;
+
+export const TOEIC_PART_WEIGHTS: Record<ToeicPart, number> = {
+  'Part 1': 6,
+  'Part 2': 25,
+  'Part 3': 39,
+  'Part 4': 30,
+  'Part 5': 30,
+  'Part 6': 16,
+  'Part 7': 54,
+};
+
+export const PRACTICE_SCOPE_OPTIONS: { value: PracticeScope; label: string; defaultQuestions: number }[] = [
+  { value: 'Full Test (L&R)', label: 'Full Test (L&R)', defaultQuestions: 200 },
+  { value: 'Listening (P1–P4)', label: 'Listening (P1–P4)', defaultQuestions: 100 },
+  { value: 'Reading (P5–P7)', label: 'Reading (P5–P7)', defaultQuestions: 100 },
+  { value: 'Part 1', label: 'Part 1', defaultQuestions: 6 },
+  { value: 'Part 2', label: 'Part 2', defaultQuestions: 25 },
+  { value: 'Part 3', label: 'Part 3', defaultQuestions: 39 },
+  { value: 'Part 4', label: 'Part 4', defaultQuestions: 30 },
+  { value: 'Part 5', label: 'Part 5', defaultQuestions: 30 },
+  { value: 'Part 6', label: 'Part 6', defaultQuestions: 16 },
+  { value: 'Part 7', label: 'Part 7', defaultQuestions: 54 },
+];
 
 export const LISTENING_CATEGORIES: { name: string; vi: string; type: 'knowledge' | 'skill' }[] = [
   { name: 'Vocabulary Gap', vi: 'Không biết từ vựng', type: 'knowledge' },

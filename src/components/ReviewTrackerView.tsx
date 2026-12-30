@@ -132,7 +132,7 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
       <section className="glass-panel rounded-2xl p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h1 className="text-xl font-bold text-slate-900">05. Review Tracker — Lộ trình ôn 4 lần</h1>
+            <h1 className="font-borel text-2xl sm:text-[26px] text-[#1155c7]">05. Review Tracker — Lộ trình ôn 4 lần</h1>
             <p className="text-sm text-slate-600 mt-0.5">
               Bấm vào từng ô Day 1 / 3 / 7 / 14 để đánh dấu Đúng (✓), Sai lại (✕) hoặc chạy chế độ kiểm tra ẩn đáp án
             </p>
@@ -192,10 +192,19 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
       <section className="glass-panel rounded-2xl overflow-hidden">
         {filtered.length === 0 ? (
           <div className="p-12 text-center flex flex-col items-center gap-2">
-            <PixelFishMascot size={56} mood="cheer" />
-            <p className="text-base font-semibold text-slate-800 mt-2">
-              {filter === 'DUE' ? 'Tuyệt vời! Bạn đã xử lý hết các câu đến hạn hôm nay.' : 'Không có mục nào trong trạng thái này.'}
+            <PixelFishMascot size={56} mood={enriched.length === 0 ? 'idle' : 'cheer'} />
+            <p className="font-borel text-xl text-slate-800 mt-2">
+              {enriched.length === 0
+                ? 'Chưa có câu sai nào cần theo dõi'
+                : filter === 'DUE'
+                ? 'Tuyệt vời! Bạn đã xử lý hết các câu đến hạn hôm nay.'
+                : 'Không có mục nào trong trạng thái này.'}
             </p>
+            {enriched.length === 0 && (
+              <p className="text-xs text-slate-500 max-w-md">
+                Mỗi khi bạn ghi một lỗi Listening hoặc Reading mới, hệ thống sẽ tự động tạo lịch ôn 4 mốc D1–D3–D7–D14 tại đây.
+              </p>
+            )}
           </div>
         ) : (
           <div className="overflow-x-auto">

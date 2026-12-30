@@ -73,7 +73,7 @@ export const ListeningLogView: React.FC<ListeningLogViewProps> = ({
       <section className="glass-panel rounded-2xl p-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-xl font-bold text-slate-900">01. Sổ lỗi Listening (Part 1–4)</h1>
+            <h1 className="font-borel text-2xl sm:text-[26px] text-[#1155c7]">01. Sổ lỗi Listening (Part 1–4)</h1>
             <p className="text-sm text-slate-600 mt-0.5">
               Phân tích nguyên nhân nghe sai, nối âm, paraphrase và bằng chứng audio ({filtered.length}/{errors.length} câu)
             </p>

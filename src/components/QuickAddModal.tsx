@@ -1,12 +1,15 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { HelpCircle, Loader2, RefreshCw, Volume2, X } from 'lucide-react';
+import { Award, HelpCircle, Loader2, RefreshCw, Sparkles, Volume2, X } from 'lucide-react';
 import type {
   AnswerChoice,
   ErrorSeverity,
+  FullTestScoreEntry,
   GrammarItem,
   ListeningError,
   ListeningPart,
   PartPracticeStats,
+  PracticeLogEntry,
+  PracticeScope,
   ReadingError,
   ReadingErrorGroup,
   ReadingPart,
@@ -20,15 +23,18 @@ import {
   LISTENING_CATEGORIES,
   LISTENING_PART_QUESTION_TYPES,
   LISTENING_PARTS,
+  PRACTICE_SCOPE_OPTIONS,
   READING_CATEGORIES_BY_GROUP,
   READING_ERROR_GROUPS,
   READING_PART_QUESTION_TYPES,
   READING_PARTS,
+  TOEIC_TEST_SETS,
 } from '../data/constants';
 import { getTodayStr } from '../utils/srs';
 import { speakEnglish } from '../utils/speech';
 import { lookupFreeCambridgeUsIpa } from '../utils/freeIpa';
 import { lookupFreeRootMnemonic } from '../utils/freeMnemonic';
+import { calculateFullTestScore } from '../utils/scoreConversion';
 
 const POS_OPTIONS = [
   { value: 'v.', label: 'v. (Động từ)' },
@@ -66,7 +72,7 @@ const ROOT_TIPS: { title: string; formula: string; example: string }[] = [
   },
 ];
 
-export type ModalKind = 'listening' | 'reading' | 'vocab' | 'grammar' | 'practice';
+export type ModalKind = 'listening' | 'reading' | 'vocab' | 'grammar' | 'practice' | 'score';
 
 export interface QuickAddModalProps {
   open: boolean;
@@ -77,12 +83,16 @@ export interface QuickAddModalProps {
   editingVocab?: VocabItem | null;
   editingGrammar?: GrammarItem | null;
   partStats: PartPracticeStats[];
+  practiceLogs?: PracticeLogEntry[];
+  practiceInitialDate?: string;
   onClose: () => void;
   onSaveListening: (data: Omit<ListeningError, 'id'>, editId?: string) => void;
   onSaveReading: (data: Omit<ReadingError, 'id'>, editId?: string) => void;
   onSaveVocab: (data: Omit<VocabItem, 'id' | 'srs'>, editId?: string) => void;
   onSaveGrammar: (data: Omit<GrammarItem, 'id'>, editId?: string) => void;
+  onAddPracticeLog: (entry: Omit<PracticeLogEntry, 'id'>) => void;
   onSavePracticeStats: (stats: PartPracticeStats[]) => void;
+  onAddFullTestScore: (entry: Omit<FullTestScoreEntry, 'id'>, alsoLogPractice: boolean) => void;
 }
 
 const CHOICES: AnswerChoice[] = ['A', 'B', 'C', 'D'];
@@ -99,12 +109,16 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
   editingVocab,
   editingGrammar,
   partStats,
+  practiceLogs = [],
+  practiceInitialDate,
   onClose,
   onSaveListening,
   onSaveReading,
   onSaveVocab,
   onSaveGrammar,
+  onAddPracticeLog,
   onSavePracticeStats,
+  onAddFullTestScore,
 }) => {
   // Listening form
   const [lForm, setLForm] = useState({
@@ -196,8 +210,31 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
     status: 'Need Review' as GrammarItem['status'],
   });
 
-  // Practice stats form
+  // Practice log & stats form
+  const [practiceTab, setPracticeTab] = useState<'session' | 'manual'>('session');
+  const [plForm, setPlForm] = useState({
+    date: getTodayStr(),
+    selectedPreset: 'ETS 2024' as string,
+    customTestSet: '',
+    testNo: '',
+    part: 'Full Test (L&R)' as PracticeScope,
+    questionsPracticed: 200,
+    wrongCount: 0,
+    notes: '',
+  });
   const [pStats, setPStats] = useState<PartPracticeStats[]>(partStats);
+
+  // Full Test Score form
+  const [scoreForm, setScoreForm] = useState({
+    date: getTodayStr(),
+    selectedPreset: 'ETS 2024' as string,
+    customTestSet: '',
+    testNo: '',
+    listeningCorrect: 70,
+    readingCorrect: 65,
+    notes: '',
+    alsoLogPractice: true,
+  });
 
   useEffect(() => {
     if (!open) return;
@@ -324,7 +361,32 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
       });
     }
 
+    setPracticeTab('session');
+    setPlForm({
+      date: practiceInitialDate || getTodayStr(),
+      selectedPreset: 'ETS 2024',
+      customTestSet: '',
+      testNo: '',
+      part: 'Full Test (L&R)',
+      questionsPracticed: 200,
+      wrongCount: 0,
+      notes: '',
+    });
     setPStats(partStats.map((s) => ({ ...s })));
+    const initDate = practiceInitialDate || getTodayStr();
+    const hasExistingFullTestLog = practiceLogs.some(
+      (l) => l.date === initDate && l.testSet === 'ETS 2024' && l.part === 'Full Test (L&R)'
+    );
+    setScoreForm({
+      date: initDate,
+      selectedPreset: 'ETS 2024',
+      customTestSet: '',
+      testNo: '',
+      listeningCorrect: 70,
+      readingCorrect: 65,
+      notes: '',
+      alsoLogPractice: !hasExistingFullTestLog,
+    });
     setIpaStatus('idle');
     setIpaNote('');
     setIpaError('');
@@ -343,7 +405,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
     return () => {
       ipaAbortRef.current?.abort();
     };
-  }, [open, editingListening, editingReading, editingVocab, editingGrammar, partStats]);
+  }, [open, editingListening, editingReading, editingVocab, editingGrammar, partStats, practiceInitialDate]);
 
   const fetchCambridgeIpa = useCallback(async (word: string, pos: string, force = false) => {
     const cleanWord = word.trim();
@@ -501,15 +563,45 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
         onClick={(e) => e.stopPropagation()}
         className="glass-panel-strong animate-pop-in w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl p-6"
       >
+        <datalist id="toeic-test-sets-list">
+          {TOEIC_TEST_SETS.map((name) => (
+            <option key={name} value={name} />
+          ))}
+        </datalist>
+
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">
+            <h2 className="font-borel text-xl sm:text-2xl text-[#1155c7]">
               {kind === 'practice'
-                ? 'Cập nhật số câu đã luyện'
+                ? 'Ghi buổi luyện tập (Practice Log)'
+                : kind === 'score'
+                ? 'Chấm & lưu điểm Full Test'
                 : isEditing
                 ? 'Chỉnh sửa mục đã lưu'
                 : 'Ghi nhận dữ liệu học tập mới'}
             </h2>
+            {kind === 'practice' && (
+              <div className="mt-3 inline-flex flex-wrap items-center gap-1 rounded-xl bg-slate-100 p-1">
+                <button
+                  type="button"
+                  onClick={() => setPracticeTab('session')}
+                  className={`rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
+                    practiceTab === 'session' ? 'bg-white text-[#196eef] shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Ghi buổi luyện theo ngày
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPracticeTab('manual')}
+                  className={`rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
+                    practiceTab === 'manual' ? 'bg-white text-[#196eef] shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Điều chỉnh tổng từng Part
+                </button>
+              </div>
+            )}
             {!isEditing && kind !== 'practice' && (
               <div className="mt-3 inline-flex flex-wrap items-center gap-1 rounded-xl bg-slate-100 p-1">
                 {(
@@ -518,6 +610,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                     { id: 'reading', label: 'Lỗi Reading' },
                     { id: 'vocab', label: 'Từ vựng' },
                     { id: 'grammar', label: 'Ngữ pháp' },
+                    { id: 'score', label: 'Điểm Full Test' },
                   ] as const
                 ).map((t) => (
                   <button
@@ -525,7 +618,11 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                     type="button"
                     onClick={() => onChangeKind(t.id)}
                     className={`rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
-                      kind === t.id ? 'bg-white text-[#196eef] shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                      kind === t.id
+                        ? t.id === 'score'
+                          ? 'bg-[#BCA4FF] text-[#2e1065] shadow-xs'
+                          : 'bg-white text-[#196eef] shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
                     {t.label}
@@ -561,7 +658,15 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
               </div>
               <div>
                 <label className={LABEL_CLS}>Bộ đề</label>
-                <input type="text" required value={lForm.source} onChange={(e) => setLForm({ ...lForm, source: e.target.value })} placeholder="ETS Test 01" className={INPUT_CLS} />
+                <input
+                  type="text"
+                  required
+                  list="toeic-test-sets-list"
+                  value={lForm.source}
+                  onChange={(e) => setLForm({ ...lForm, source: e.target.value })}
+                  placeholder="ETS 2024 Test 01"
+                  className={INPUT_CLS}
+                />
               </div>
               <div>
                 <label className={LABEL_CLS}>Part</label>
@@ -714,7 +819,15 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
               </div>
               <div>
                 <label className={LABEL_CLS}>Bộ đề</label>
-                <input type="text" required value={rForm.source} onChange={(e) => setRForm({ ...rForm, source: e.target.value })} className={INPUT_CLS} />
+                <input
+                  type="text"
+                  required
+                  list="toeic-test-sets-list"
+                  value={rForm.source}
+                  onChange={(e) => setRForm({ ...rForm, source: e.target.value })}
+                  placeholder="ETS 2024 Test 01"
+                  className={INPUT_CLS}
+                />
               </div>
               <div>
                 <label className={LABEL_CLS}>Part</label>
@@ -1127,8 +1240,191 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
           </form>
         )}
 
-        {/* PRACTICE STATS FORM */}
-        {kind === 'practice' && (
+        {/* PRACTICE LOG & STATS FORM */}
+        {kind === 'practice' && practiceTab === 'session' && (
+          <form
+            className="mt-5 space-y-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const resolvedSet =
+                plForm.selectedPreset === '__custom__'
+                  ? plForm.customTestSet.trim()
+                  : plForm.selectedPreset;
+              if (!resolvedSet) return;
+              const questions = Math.max(1, Number(plForm.questionsPracticed) || 1);
+              const wrong = Math.max(0, Math.min(questions, Number(plForm.wrongCount) || 0));
+              onAddPracticeLog({
+                date: plForm.date,
+                testSet: resolvedSet,
+                testNo: plForm.testNo.trim() || undefined,
+                part: plForm.part,
+                questionsPracticed: questions,
+                wrongCount: wrong,
+                notes: plForm.notes.trim() || undefined,
+              });
+              onClose();
+            }}
+          >
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Ghi nhận nhanh số câu bạn luyện hôm nay theo bộ đề — hệ thống tự hiển thị lên Lịch Practice Log và cộng vào thống kê từng Part.
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className={LABEL_CLS}>Ngày luyện *</label>
+                <input
+                  type="date"
+                  required
+                  value={plForm.date}
+                  onChange={(e) => setPlForm({ ...plForm, date: e.target.value })}
+                  className={INPUT_CLS}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLS}>Bộ đề *</label>
+                <select
+                  value={plForm.selectedPreset}
+                  onChange={(e) => setPlForm({ ...plForm, selectedPreset: e.target.value })}
+                  className={INPUT_CLS}
+                >
+                  {TOEIC_TEST_SETS.map((set) => (
+                    <option key={set} value={set}>
+                      {set}
+                    </option>
+                  ))}
+                  <option value="__custom__">Tự nhập bộ đề khác...</option>
+                </select>
+              </div>
+              <div>
+                <label className={LABEL_CLS}>Đề số / Chi tiết (tùy chọn)</label>
+                <input
+                  type="text"
+                  value={plForm.testNo}
+                  onChange={(e) => setPlForm({ ...plForm, testNo: e.target.value })}
+                  placeholder="vd: Test 03"
+                  className={INPUT_CLS}
+                />
+              </div>
+            </div>
+
+            {plForm.selectedPreset === '__custom__' && (
+              <div>
+                <label className={LABEL_CLS}>Nhập tên bộ đề tùy chỉnh *</label>
+                <input
+                  type="text"
+                  required
+                  autoFocus
+                  value={plForm.customTestSet}
+                  onChange={(e) => setPlForm({ ...plForm, customTestSet: e.target.value })}
+                  placeholder="vd: Hacker TOEIC 3, Economy Vol 5, Đề cô gửi..."
+                  className={INPUT_CLS}
+                />
+              </div>
+            )}
+
+            <div>
+              <label className={LABEL_CLS}>Phạm vi luyện *</label>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                {PRACTICE_SCOPE_OPTIONS.map((opt) => {
+                  const active = plForm.part === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() =>
+                        setPlForm({
+                          ...plForm,
+                          part: opt.value,
+                          questionsPracticed: opt.defaultQuestions,
+                          wrongCount: Math.min(plForm.wrongCount, opt.defaultQuestions),
+                        })
+                      }
+                      className={`rounded-xl border px-2.5 py-2 text-left transition-colors ${
+                        active
+                          ? 'border-[#196eef] bg-[#eef6ff] text-[#1155c7]'
+                          : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
+                      }`}
+                    >
+                      <div className="text-xs font-semibold truncate">{opt.label}</div>
+                      <div className="text-[11px] text-slate-500 tabular-nums">{opt.defaultQuestions} câu</div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className={LABEL_CLS}>Số câu đã làm *</label>
+                <input
+                  type="number"
+                  required
+                  min={1}
+                  max={500}
+                  value={plForm.questionsPracticed}
+                  onChange={(e) =>
+                    setPlForm({
+                      ...plForm,
+                      questionsPracticed: Math.max(1, Number(e.target.value) || 1),
+                    })
+                  }
+                  className={`${INPUT_CLS} tabular-nums font-semibold`}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLS}>Số câu sai chưa ghi sổ (tùy chọn)</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={plForm.questionsPracticed}
+                  value={plForm.wrongCount}
+                  onChange={(e) =>
+                    setPlForm({
+                      ...plForm,
+                      wrongCount: Math.max(
+                        0,
+                        Math.min(plForm.questionsPracticed, Number(e.target.value) || 0)
+                      ),
+                    })
+                  }
+                  className={`${INPUT_CLS} tabular-nums`}
+                />
+                <p className="mt-1 text-[11px] text-slate-500">
+                  Để 0 nếu bạn sẽ nhập từng câu sai vào Sổ Listening/Reading để tránh tính trùng.
+                </p>
+              </div>
+            </div>
+
+            <div>
+              <label className={LABEL_CLS}>Ghi chú buổi luyện (tùy chọn)</label>
+              <input
+                type="text"
+                value={plForm.notes}
+                onChange={(e) => setPlForm({ ...plForm, notes: e.target.value })}
+                placeholder="vd: Làm bấm giờ 75p Reading, còn dư 5p soát lại Part 5"
+                className={INPUT_CLS}
+              />
+            </div>
+
+            <div className="pt-2 flex justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Hủy
+              </button>
+              <button
+                type="submit"
+                className="rounded-xl bg-[#196eef] px-5 py-2 text-sm font-semibold text-white hover:bg-[#1155c7]"
+              >
+                Lưu vào Practice Log
+              </button>
+            </div>
+          </form>
+        )}
+
+        {kind === 'practice' && practiceTab === 'manual' && (
           <form
             className="mt-5 space-y-4"
             onSubmit={(e) => {
@@ -1138,7 +1434,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
             }}
           >
             <p className="text-xs text-slate-600 leading-relaxed">
-              Nhập tổng số câu bạn đã luyện ở mỗi Part để Dashboard tính chính xác tỷ lệ % (hệ thống tự cộng thêm các lỗi bạn đã ghi trong Sổ lỗi).
+              Chỉnh sửa trực tiếp tổng số câu tích lũy theo từng Part nếu bạn muốn điều chỉnh lại mốc lịch sử trước đây.
             </p>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
@@ -1184,36 +1480,232 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                 </tbody>
               </table>
             </div>
-            <div className="pt-2 flex flex-wrap items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  const fullTest: Record<ToeicPart, number> = {
-                    'Part 1': 6,
-                    'Part 2': 25,
-                    'Part 3': 39,
-                    'Part 4': 30,
-                    'Part 5': 30,
-                    'Part 6': 16,
-                    'Part 7': 54,
-                  };
-                  setPStats((prev) => prev.map((s) => ({ ...s, practiced: s.practiced + fullTest[s.part] })));
-                }}
-                className="rounded-xl border border-[#196eef]/30 bg-[#eef6ff] px-3.5 py-2 text-xs font-semibold text-[#1155c7] hover:bg-[#d9ebff]"
-              >
-                + Cộng thêm 1 Full Test (200 câu)
+            <div className="pt-2 flex items-center justify-end gap-2">
+              <button type="button" onClick={onClose} className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                Hủy
               </button>
-              <div className="flex items-center gap-2">
-                <button type="button" onClick={onClose} className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
-                  Hủy
-                </button>
-                <button type="submit" className="rounded-xl bg-[#196eef] px-5 py-2 text-sm font-semibold text-white hover:bg-[#1155c7]">
-                  Lưu số liệu
-                </button>
-              </div>
+              <button type="submit" className="rounded-xl bg-[#196eef] px-5 py-2 text-sm font-semibold text-white hover:bg-[#1155c7]">
+                Lưu số liệu
+              </button>
             </div>
           </form>
         )}
+
+        {/* FULL TEST SCORE FORM */}
+        {kind === 'score' && (() => {
+          const preview = calculateFullTestScore(scoreForm.listeningCorrect, scoreForm.readingCorrect);
+          const resolvedScoreSet =
+            scoreForm.selectedPreset === '__custom__'
+              ? scoreForm.customTestSet.trim()
+              : scoreForm.selectedPreset;
+          const matchingLogExists = practiceLogs.some(
+            (l) =>
+              l.date === scoreForm.date &&
+              l.testSet === resolvedScoreSet &&
+              l.part === 'Full Test (L&R)'
+          );
+
+          return (
+            <form
+              className="mt-5 space-y-4"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!resolvedScoreSet) return;
+                onAddFullTestScore(
+                  {
+                    date: scoreForm.date,
+                    testSet: resolvedScoreSet,
+                    testNo: scoreForm.testNo.trim() || undefined,
+                    listeningCorrect: Math.max(0, Math.min(100, Math.round(Number(scoreForm.listeningCorrect) || 0))),
+                    readingCorrect: Math.max(0, Math.min(100, Math.round(Number(scoreForm.readingCorrect) || 0))),
+                    notes: scoreForm.notes.trim() || undefined,
+                  },
+                  scoreForm.alsoLogPractice
+                );
+                onClose();
+              }}
+            >
+              <div className="rounded-xl border border-amber-300/70 bg-[#FEF08A]/55 px-3.5 py-2.5 text-xs text-[#713f12] leading-relaxed flex items-start gap-2">
+                <Sparkles className="h-4 w-4 text-[#a16207] shrink-0 mt-0.5" />
+                <span>
+                  Nhập số câu Listening &amp; Reading đúng để tự động quy đổi điểm và lưu vào biểu đồ tiến độ.
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className={LABEL_CLS}>Ngày làm đề *</label>
+                  <input
+                    type="date"
+                    required
+                    value={scoreForm.date}
+                    onChange={(e) => setScoreForm({ ...scoreForm, date: e.target.value })}
+                    className={INPUT_CLS}
+                  />
+                </div>
+                <div>
+                  <label className={LABEL_CLS}>Bộ đề *</label>
+                  <select
+                    value={scoreForm.selectedPreset}
+                    onChange={(e) => setScoreForm({ ...scoreForm, selectedPreset: e.target.value })}
+                    className={INPUT_CLS}
+                  >
+                    {TOEIC_TEST_SETS.map((set) => (
+                      <option key={set} value={set}>
+                        {set}
+                      </option>
+                    ))}
+                    <option value="__custom__">Tự nhập bộ đề khác...</option>
+                  </select>
+                </div>
+                <div>
+                  <label className={LABEL_CLS}>Đề số (tùy chọn)</label>
+                  <input
+                    type="text"
+                    value={scoreForm.testNo}
+                    onChange={(e) => setScoreForm({ ...scoreForm, testNo: e.target.value })}
+                    placeholder="vd: Test 01"
+                    className={INPUT_CLS}
+                  />
+                </div>
+              </div>
+
+              {scoreForm.selectedPreset === '__custom__' && (
+                <div>
+                  <label className={LABEL_CLS}>Nhập tên bộ đề tùy chỉnh *</label>
+                  <input
+                    type="text"
+                    required
+                    autoFocus
+                    value={scoreForm.customTestSet}
+                    onChange={(e) => setScoreForm({ ...scoreForm, customTestSet: e.target.value })}
+                    placeholder="vd: Hacker TOEIC 3, Economy Vol 5..."
+                    className={INPUT_CLS}
+                  />
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="rounded-xl border-2 border-[#F4A7D2] bg-[#F4A7D2]/20 p-3.5">
+                  <label className="block text-xs font-semibold text-[#831843] mb-1.5">
+                    Số câu Listening đúng (0–100) *
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min={0}
+                    max={100}
+                    value={scoreForm.listeningCorrect}
+                    onChange={(e) =>
+                      setScoreForm({
+                        ...scoreForm,
+                        listeningCorrect: Math.max(0, Math.min(100, Number(e.target.value) || 0)),
+                      })
+                    }
+                    className={`${INPUT_CLS} tabular-nums font-bold text-[#831843] border-[#F4A7D2] focus:border-[#db2777]`}
+                  />
+                  <div className="mt-2 flex items-baseline justify-between text-xs">
+                    <span className="text-[#9d174d]">Mốc: {preview.listening.bandLabel} câu</span>
+                    <span className="font-bold text-[#831843] tabular-nums">
+                      ~{preview.listening.estimated}đ ({preview.listening.min}–{preview.listening.max})
+                    </span>
+                  </div>
+                </div>
+
+                <div className="rounded-xl border-2 border-[#2EAD7B]/70 bg-[#2EAD7B]/12 p-3.5">
+                  <label className="block text-xs font-semibold text-[#14532d] mb-1.5">
+                    Số câu Reading đúng (0–100) *
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min={0}
+                    max={100}
+                    value={scoreForm.readingCorrect}
+                    onChange={(e) =>
+                      setScoreForm({
+                        ...scoreForm,
+                        readingCorrect: Math.max(0, Math.min(100, Number(e.target.value) || 0)),
+                      })
+                    }
+                    className={`${INPUT_CLS} tabular-nums font-bold text-[#14532d] border-[#2EAD7B]/60 focus:border-[#2EAD7B]`}
+                  />
+                  <div className="mt-2 flex items-baseline justify-between text-xs">
+                    <span className="text-[#197a54]">Mốc: {preview.reading.bandLabel} câu</span>
+                    <span className="font-bold text-[#14532d] tabular-nums">
+                      ~{preview.reading.estimated}đ ({preview.reading.min}–{preview.reading.max})
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Estimated Total Score Preview (Solid pastel lavender, no gradient) */}
+              <div className="rounded-2xl border-2 border-[#BCA4FF] bg-[#BCA4FF]/22 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#BCA4FF] text-[#2e1065] shrink-0">
+                    <Award className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-semibold text-[#4c1d95]">Tổng điểm ước tính (L + R)</div>
+                    <div className="text-xs text-slate-600 tabular-nums">
+                      Khung quy đổi tham khảo: {preview.totalMin} – {preview.totalMax} điểm
+                    </div>
+                  </div>
+                </div>
+                <div className="text-right tabular-nums">
+                  <span className="text-3xl font-extrabold text-[#4c1d95]">~{preview.totalEstimated}</span>
+                  <span className="text-xs font-semibold text-slate-500 ml-1">/ 990</span>
+                </div>
+              </div>
+
+              <label className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={scoreForm.alsoLogPractice}
+                  onChange={(e) => setScoreForm({ ...scoreForm, alsoLogPractice: e.target.checked })}
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#2EAD7B] focus:ring-[#2EAD7B]"
+                />
+                <span>
+                  <strong className="font-semibold text-slate-900">
+                    Đồng thời cộng 200 câu này vào Practice Log &amp; thống kê Part
+                  </strong>
+                  {matchingLogExists && (
+                    <span className="block text-[11px] text-[#854d0e] mt-0.5">
+                      Lưu ý: Ngày và bộ đề này đã có một buổi Full Test trong Practice Log — bỏ chọn nếu bạn không muốn tính trùng câu.
+                    </span>
+                  )}
+                </span>
+              </label>
+
+              <div>
+                <label className={LABEL_CLS}>Nhận xét nhanh sau đề (tùy chọn)</label>
+                <input
+                  type="text"
+                  value={scoreForm.notes}
+                  onChange={(e) => setScoreForm({ ...scoreForm, notes: e.target.value })}
+                  placeholder="vd: Hụt 5 câu cuối Part 7, cần tăng tốc đọc bảng biểu"
+                  className={INPUT_CLS}
+                />
+              </div>
+
+              <div className="pt-2 flex justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-xl bg-[#2EAD7B] px-5 py-2 text-sm font-semibold text-white hover:bg-[#238e64] transition-colors"
+                >
+                  Lưu điểm Full Test
+                </button>
+              </div>
+            </form>
+          );
+        })()}
       </div>
     </div>
   );

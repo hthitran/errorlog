@@ -31,7 +31,8 @@
 
 .font-borel {
   font-family: var(--font-display);
-  line-height: 1.35;
+  line-height: 1.5;
+  padding-top: 0.12em;
 }
 
 .tabular-nums {

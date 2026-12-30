@@ -153,9 +153,9 @@ export const VocabBankView: React.FC<VocabBankViewProps> = ({
       <section className="glass-panel rounded-2xl p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h1 className="text-xl font-bold text-slate-900">03. Kho từ vựng &amp; Paraphrase Bank</h1>
+            <h1 className="font-borel text-2xl sm:text-[26px] text-[#1155c7]">03. Kho từ vựng &amp; Paraphrase Bank</h1>
             <p className="text-sm text-slate-600 mt-0.5">
-              Học từ theo cụm collocation, word family, mẹo nhớ và đồng bộ tự động với Flashcard SM-2
+              Học từ theo cụm collocation, word family, mẹo nhớ và đồng bộ tự động với Flashcards
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">

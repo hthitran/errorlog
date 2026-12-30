@@ -37,7 +37,7 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
     <div className="space-y-6 animate-view-enter">
       <section className="glass-panel rounded-2xl p-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">07. Danh mục phân loại lỗi (Error Categories)</h1>
+          <h1 className="font-borel text-2xl sm:text-[26px] text-[#1155c7]">07. Danh mục phân loại lỗi (Error Categories)</h1>
           <p className="text-sm text-slate-600 mt-0.5">
             Từ điển chuẩn hóa toàn bộ nhóm lỗi Listening (12) &amp; Reading (33) kèm số lần bạn đang mắc phải
           </p>
@@ -56,7 +56,7 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
 
       {/* Listening Categories */}
       <section className="glass-panel rounded-2xl p-6">
-        <h2 className="text-lg font-bold text-slate-900">A. Phân loại lỗi Listening (Part 1–4)</h2>
+        <h2 className="font-borel text-xl text-slate-900">A. Phân loại lỗi Listening (Part 1–4)</h2>
         <div className="mt-4 divide-y divide-slate-200/70">
           {LISTENING_CATEGORIES.filter(
             (c) => !q || c.name.toLowerCase().includes(q) || c.vi.toLowerCase().includes(q)
@@ -100,7 +100,7 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
 
       {/* Reading Categories (4 groups) */}
       <section className="glass-panel rounded-2xl p-6 space-y-6">
-        <h2 className="text-lg font-bold text-slate-900">B. Phân loại lỗi Reading (Part 5–7)</h2>
+        <h2 className="font-borel text-xl text-slate-900">B. Phân loại lỗi Reading (Part 5–7)</h2>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {READING_ERROR_GROUPS.map((group) => {
             const list = READING_CATEGORIES_BY_GROUP[group].filter(
@@ -144,7 +144,7 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
       {/* Severity & Status legend */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <section className="glass-panel rounded-2xl p-6">
-          <h2 className="text-base font-bold text-slate-900 mb-3">Mức độ nghiêm trọng (Severity)</h2>
+          <h2 className="font-borel text-lg text-slate-900 mb-3">Mức độ nghiêm trọng (Severity)</h2>
           <div className="divide-y divide-slate-200/70">
             {(Object.keys(SEVERITY_META) as ErrorSeverity[]).map((k) => (
               <div key={k} className="py-2.5 flex items-baseline justify-between gap-4">
@@ -158,7 +158,7 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
         </section>
 
         <section className="glass-panel rounded-2xl p-6">
-          <h2 className="text-base font-bold text-slate-900 mb-3">Trạng thái khắc phục (Review Status)</h2>
+          <h2 className="font-borel text-lg text-slate-900 mb-3">Trạng thái khắc phục (Review Status)</h2>
           <div className="divide-y divide-slate-200/70">
             {(Object.keys(STATUS_META) as ReviewStatus[]).map((k) => (
               <div key={k} className="py-2.5 flex items-baseline justify-between gap-4">

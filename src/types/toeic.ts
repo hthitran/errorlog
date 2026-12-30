@@ -144,6 +144,33 @@ export interface PartPracticeStats {
   baselineWrong: number; // optional historical wrong count before logging individual items
 }
 
+export type PracticeScope =
+  | ToeicPart
+  | 'Full Test (L&R)'
+  | 'Listening (P1–P4)'
+  | 'Reading (P5–P7)';
+
+export interface PracticeLogEntry {
+  id: string;
+  date: string; // YYYY-MM-DD
+  testSet: string; // e.g. 'ETS 2024', 'YBM VOL 1', or custom
+  testNo?: string; // optional e.g. 'Test 03'
+  part: PracticeScope;
+  questionsPracticed: number;
+  wrongCount: number; // optional wrong count not yet individually logged
+  notes?: string;
+}
+
+export interface FullTestScoreEntry {
+  id: string;
+  date: string; // YYYY-MM-DD
+  testSet: string;
+  testNo?: string;
+  listeningCorrect: number; // 0..100
+  readingCorrect: number; // 0..100
+  notes?: string;
+}
+
 export interface ActionPlanTask {
   id: string;
   text: string;
@@ -159,6 +186,8 @@ export interface StudyProfile {
   dailyGoal: number;
   totalXp: number;
   completedGuideSteps: string[];
+  targetScore?: number;
+  targetListening?: number;
 }
 
 export interface AppState {
@@ -169,6 +198,8 @@ export interface AppState {
   grammarItems: GrammarItem[];
   reviewTracker: ReviewTrackerItem[];
   partStats: PartPracticeStats[];
+  practiceLogs: PracticeLogEntry[];
+  fullTestScores: FullTestScoreEntry[];
   customTasks: ActionPlanTask[];
   completedAutoTaskIds: string[];
   profile: StudyProfile;

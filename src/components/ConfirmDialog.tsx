@@ -33,7 +33,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
     >
       <div className="glass-panel-strong animate-pop-in w-full max-w-md rounded-2xl p-6">
         <div className="flex items-start justify-between gap-4">
-          <h3 id="confirm-title" className="text-lg font-semibold text-slate-900">
+          <h3 id="confirm-title" className="font-borel text-xl text-slate-900">
             {title}
           </h3>
           <button

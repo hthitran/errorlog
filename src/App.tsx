@@ -20,18 +20,22 @@ import {
 } from 'lucide-react';
 import type {
   AppState,
+  FullTestScoreEntry,
   GrammarItem,
   ListeningError,
   NavTab,
   ParaphraseItem,
   PartPracticeStats,
+  PracticeLogEntry,
   ReadingError,
   ReviewStageResult,
   ToeicPart,
   VocabItem,
 } from './types/toeic';
-import { createSeedState } from './data/seedData';
+import { createSeedState, stripLegacySampleData } from './data/seedData';
 import { LISTENING_CATEGORIES } from './data/constants';
+import { applyPracticeLogToPartStats } from './utils/analytics';
+import { calculateFullTestScore } from './utils/scoreConversion';
 import {
   addDays,
   calculateNextSrs,
@@ -61,6 +65,7 @@ import { Toast, type ToastMessage } from './components/Toast';
 
 const STORAGE_KEY = 'finlog_toeic_state_v1';
 const REMOVE_BULK_PACKS_MIGRATION_KEY = 'finlog_remove_bulk_packs_v1';
+const CLEAR_SAMPLE_DATA_MIGRATION_KEY = 'finlog_clear_sample_data_v2';
 
 function isBulkPackVocab(item: VocabItem): boolean {
   return /^(U|H)\d{2}-\d{4}$/.test(item.id);
@@ -71,11 +76,13 @@ function loadInitialState(): AppState {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) {
       localStorage.setItem(REMOVE_BULK_PACKS_MIGRATION_KEY, '1');
+      localStorage.setItem(CLEAR_SAMPLE_DATA_MIGRATION_KEY, '1');
       return createSeedState();
     }
     const parsed = JSON.parse(raw) as AppState;
     if (!Array.isArray(parsed.listeningErrors) || !Array.isArray(parsed.vocabItems)) {
       localStorage.setItem(REMOVE_BULK_PACKS_MIGRATION_KEY, '1');
+      localStorage.setItem(CLEAR_SAMPLE_DATA_MIGRATION_KEY, '1');
       return createSeedState();
     }
     let nextItems = parsed.vocabItems;
@@ -86,7 +93,23 @@ function loadInitialState(): AppState {
       localStorage.removeItem('finlog_toeic_hack_30_days_v1');
       localStorage.setItem(REMOVE_BULK_PACKS_MIGRATION_KEY, '1');
     }
-    return nextItems === parsed.vocabItems ? parsed : { ...parsed, vocabItems: nextItems };
+    const nextPracticeLogs = Array.isArray(parsed.practiceLogs) ? parsed.practiceLogs : [];
+    const nextFullTestScores = Array.isArray(parsed.fullTestScores) ? parsed.fullTestScores : [];
+    let hydrated: AppState = {
+      ...parsed,
+      vocabItems: nextItems,
+      practiceLogs: nextPracticeLogs,
+      fullTestScores: nextFullTestScores,
+      profile: {
+        ...parsed.profile,
+        targetScore: parsed.profile?.targetScore ?? 750,
+      },
+    };
+    if (localStorage.getItem(CLEAR_SAMPLE_DATA_MIGRATION_KEY) !== '1') {
+      hydrated = stripLegacySampleData(hydrated);
+      localStorage.setItem(CLEAR_SAMPLE_DATA_MIGRATION_KEY, '1');
+    }
+    return hydrated;
   } catch {
     return createSeedState();
   }
@@ -101,16 +124,22 @@ function nextId(prefix: string, existing: { id: string }[]): string {
   return `${prefix}-${String(max + 1).padStart(3, '0')}`;
 }
 
-const NAV_ITEMS: { id: NavTab; num: string; label: string; icon: React.FC<{ className?: string }> }[] = [
-  { id: 'dashboard', num: '00', label: 'Tổng quan', icon: BarChart3 },
-  { id: 'listening', num: '01', label: 'Lỗi Listening', icon: Headphones },
-  { id: 'reading', num: '02', label: 'Lỗi Reading', icon: BookOpen },
-  { id: 'vocab', num: '03', label: 'Kho từ vựng', icon: BookMarked },
-  { id: 'grammar', num: '04', label: 'Kho ngữ pháp', icon: FileSpreadsheet },
-  { id: 'review', num: '05', label: 'Theo dõi ôn tập', icon: CalendarCheck2 },
-  { id: 'flashcards', num: '06', label: 'Flashcards', icon: Layers },
-  { id: 'categories', num: '07', label: 'Danh mục lỗi', icon: Tags },
-  { id: 'guide', num: '08', label: 'Hướng dẫn', icon: HelpCircle },
+const NAV_ITEMS: {
+  id: NavTab;
+  num: string;
+  label: string;
+  icon: React.FC<{ className?: string }>;
+  iconColorCls: string;
+}[] = [
+  { id: 'dashboard', num: '00', label: 'Tổng quan', icon: BarChart3, iconColorCls: 'text-[#196eef]' },
+  { id: 'listening', num: '01', label: 'Lỗi Listening', icon: Headphones, iconColorCls: 'text-[#9d174d]' },
+  { id: 'reading', num: '02', label: 'Lỗi Reading', icon: BookOpen, iconColorCls: 'text-[#2EAD7B]' },
+  { id: 'vocab', num: '03', label: 'Kho từ vựng', icon: BookMarked, iconColorCls: 'text-[#5b21b6]' },
+  { id: 'grammar', num: '04', label: 'Kho ngữ pháp', icon: FileSpreadsheet, iconColorCls: 'text-[#a16207]' },
+  { id: 'review', num: '05', label: 'Theo dõi ôn tập', icon: CalendarCheck2, iconColorCls: 'text-[#ff7b1c]' },
+  { id: 'flashcards', num: '06', label: 'Flashcards', icon: Layers, iconColorCls: 'text-[#9d174d]' },
+  { id: 'categories', num: '07', label: 'Danh mục lỗi', icon: Tags, iconColorCls: 'text-[#5b21b6]' },
+  { id: 'guide', num: '08', label: 'Hướng dẫn', icon: HelpCircle, iconColorCls: 'text-[#2EAD7B]' },
 ];
 
 export function App() {
@@ -128,6 +157,7 @@ export function App() {
   // Modal state
   const [modalOpen, setModalOpen] = useState(false);
   const [modalKind, setModalKind] = useState<ModalKind>('listening');
+  const [practiceInitialDate, setPracticeInitialDate] = useState<string>(getTodayStr);
   const [editingListening, setEditingListening] = useState<ListeningError | null>(null);
   const [editingReading, setEditingReading] = useState<ReadingError | null>(null);
   const [editingVocab, setEditingVocab] = useState<VocabItem | null>(null);
@@ -205,6 +235,16 @@ export function App() {
     setEditingGrammar(null);
     setModalKind(kind);
     setModalOpen(true);
+  };
+
+  const handleOpenPracticeModal = (date?: string) => {
+    setPracticeInitialDate(date || getTodayStr());
+    openAddModal('practice');
+  };
+
+  const handleOpenScoreModal = () => {
+    setPracticeInitialDate(getTodayStr());
+    openAddModal('score');
   };
 
   // --- CRUD HANDLERS ---
@@ -323,7 +363,7 @@ export function App() {
         profile: recordStudyActivity(prev.profile, 10, 0),
       };
     });
-    showToast(editId ? `Đã cập nhật từ "${data.word}".` : `Đã thêm "${data.word}" vào Kho từ vựng & Flashcard SM-2!`);
+    showToast(editId ? `Đã cập nhật từ "${data.word}".` : `Đã thêm "${data.word}" vào Kho từ vựng & Flashcard!`);
   };
 
   const handleDeleteVocab = (id: string) => {
@@ -498,9 +538,146 @@ export function App() {
     setModalOpen(true);
   };
 
+  const handleAddPracticeLog = (entry: Omit<PracticeLogEntry, 'id'>) => {
+    setState((prev) => {
+      const existingLogs = prev.practiceLogs ?? [];
+      const id = nextId('PL', existingLogs);
+      const nextLog: PracticeLogEntry = { ...entry, id };
+      const sortedLogs = [nextLog, ...existingLogs].sort((a, b) => b.date.localeCompare(a.date));
+      const nextPartStats = applyPracticeLogToPartStats(
+        prev.partStats,
+        entry.part,
+        entry.questionsPracticed,
+        entry.wrongCount,
+        1
+      );
+      return {
+        ...prev,
+        practiceLogs: sortedLogs,
+        partStats: nextPartStats,
+        profile: recordStudyActivity(prev.profile, 15, 1),
+      };
+    });
+    showToast(`Đã ghi ${entry.questionsPracticed} câu (${entry.testSet}) vào Practice Log!`);
+  };
+
+  const handleDeletePracticeLog = (id: string) => {
+    const target = (state.practiceLogs ?? []).find((l) => l.id === id);
+    if (!target) return;
+    setConfirmState({
+      open: true,
+      title: `Xóa buổi luyện ${target.testSet}?`,
+      description: `Hệ thống sẽ xóa buổi luyện ngày ${target.date} (${target.questionsPracticed} câu) và trừ tương ứng khỏi thống kê Part.`,
+      danger: true,
+      onConfirm: () => {
+        setState((prev) => {
+          const existingLogs = prev.practiceLogs ?? [];
+          const found = existingLogs.find((l) => l.id === id);
+          if (!found) return prev;
+          return {
+            ...prev,
+            practiceLogs: existingLogs.filter((l) => l.id !== id),
+            partStats: applyPracticeLogToPartStats(
+              prev.partStats,
+              found.part,
+              found.questionsPracticed,
+              found.wrongCount,
+              -1
+            ),
+          };
+        });
+        setConfirmState((c) => ({ ...c, open: false }));
+        showToast('Đã xóa buổi luyện khỏi Practice Log.', 'info');
+      },
+    });
+  };
+
   const handleSavePracticeStats = (stats: PartPracticeStats[]) => {
     setState((prev) => ({ ...prev, partStats: stats }));
     showToast('Đã cập nhật số câu đã luyện cho Dashboard!');
+  };
+
+  const handleUpdateTargetScore = (targetScore: number, targetListening?: number) => {
+    const clamped = Math.max(10, Math.min(990, Math.round(targetScore / 5) * 5));
+    const minL = Math.max(5, clamped - 495);
+    const maxL = Math.min(495, clamped - 5);
+    const clampedL =
+      targetListening !== undefined
+        ? Math.max(minL, Math.min(maxL, Math.round(targetListening / 5) * 5))
+        : Math.max(minL, Math.min(maxL, Math.round(clamped / 2 / 5) * 5));
+    setState((prev) => ({
+      ...prev,
+      profile: {
+        ...prev.profile,
+        targetScore: clamped,
+        targetListening: clampedL,
+      },
+    }));
+    showToast(`Đã lưu mục tiêu điểm TOEIC: ${clamped} điểm!`);
+  };
+
+  const handleAddFullTestScore = (entry: Omit<FullTestScoreEntry, 'id'>, alsoLogPractice: boolean) => {
+    const scoreRes = calculateFullTestScore(entry.listeningCorrect, entry.readingCorrect);
+    const currentTarget = state.profile.targetScore ?? 750;
+    setState((prev) => {
+      const existingScores = prev.fullTestScores ?? [];
+      const scoreId = nextId('FT', existingScores);
+      const nextScore: FullTestScoreEntry = { ...entry, id: scoreId };
+      const sortedScores = [nextScore, ...existingScores].sort((a, b) => b.date.localeCompare(a.date));
+
+      let nextPracticeLogs = prev.practiceLogs ?? [];
+      let nextPartStats = prev.partStats;
+      if (alsoLogPractice) {
+        const logId = nextId('PL', nextPracticeLogs);
+        const totalWrong = Math.max(0, 200 - entry.listeningCorrect - entry.readingCorrect);
+        const practiceEntry: PracticeLogEntry = {
+          id: logId,
+          date: entry.date,
+          testSet: entry.testSet,
+          testNo: entry.testNo,
+          part: 'Full Test (L&R)',
+          questionsPracticed: 200,
+          wrongCount: totalWrong,
+          notes: `Full Test: L ${entry.listeningCorrect}/100 · R ${entry.readingCorrect}/100 (~${scoreRes.totalEstimated}đ)`,
+        };
+        nextPracticeLogs = [practiceEntry, ...nextPracticeLogs].sort((a, b) => b.date.localeCompare(a.date));
+        nextPartStats = applyPracticeLogToPartStats(prev.partStats, 'Full Test (L&R)', 200, totalWrong, 1);
+      }
+
+      return {
+        ...prev,
+        fullTestScores: sortedScores,
+        practiceLogs: nextPracticeLogs,
+        partStats: nextPartStats,
+        profile: recordStudyActivity(prev.profile, 25, 1),
+      };
+    });
+
+    if (scoreRes.totalEstimated >= currentTarget) {
+      celebrate();
+      showToast(`Tuyệt vời! Bạn ước tính ~${scoreRes.totalEstimated}đ — đạt mục tiêu ${currentTarget}đ!`);
+    } else {
+      showToast(`Đã lưu điểm Full Test (${entry.testSet}): ước tính ~${scoreRes.totalEstimated} điểm!`);
+    }
+  };
+
+  const handleDeleteFullTestScore = (id: string) => {
+    const target = (state.fullTestScores ?? []).find((s) => s.id === id);
+    if (!target) return;
+    setConfirmState({
+      open: true,
+      title: `Xóa kết quả điểm ${target.testSet}?`,
+      description: `Hệ thống sẽ xóa kết quả Full Test ngày ${target.date} (L ${target.listeningCorrect}/100, R ${target.readingCorrect}/100).`,
+      danger: true,
+      onConfirm: () => {
+        setState((prev) => ({
+          ...prev,
+          fullTestScores: (prev.fullTestScores ?? []).filter((s) => s.id !== id),
+        }));
+        setConfirmState((c) => ({ ...c, open: false }));
+        showToast('Đã xóa kết quả điểm Full Test.', 'info');
+      },
+    });
   };
 
   const handleToggleTask = (id: string, isAuto: boolean) => {
@@ -557,7 +734,15 @@ export function App() {
           showToast('File JSON không đúng định dạng Flow & Grow Error Log.', 'info');
           return;
         }
-        setState(parsed);
+        setState({
+          ...parsed,
+          practiceLogs: Array.isArray(parsed.practiceLogs) ? parsed.practiceLogs : [],
+          fullTestScores: Array.isArray(parsed.fullTestScores) ? parsed.fullTestScores : [],
+          profile: {
+            ...parsed.profile,
+            targetScore: parsed.profile?.targetScore ?? 750,
+          },
+        });
         showToast('Đã khôi phục dữ liệu thành công!');
       } catch {
         showToast('Không thể đọc file JSON này.', 'info');
@@ -567,21 +752,22 @@ export function App() {
     e.target.value = '';
   };
 
-  const handleResetSample = () => {
+  const handleResetAll = () => {
     setConfirmState({
       open: true,
-      title: 'Khôi phục dữ liệu mẫu ban đầu?',
-      description: 'Mọi chỉnh sửa hiện tại sẽ được thay thế bằng bộ dữ liệu TOEIC mẫu mặc định.',
+      title: 'Làm sạch toàn bộ sổ lỗi?',
+      description: 'Mọi dữ liệu hiện tại sẽ được xóa để bạn bắt đầu một sổ học trống mới hoàn toàn.',
       danger: true,
       onConfirm: () => {
         try {
           localStorage.setItem(REMOVE_BULK_PACKS_MIGRATION_KEY, '1');
+          localStorage.setItem(CLEAR_SAMPLE_DATA_MIGRATION_KEY, '1');
         } catch {
           // Ignore storage error
         }
         setState(createSeedState());
         setConfirmState((c) => ({ ...c, open: false }));
-        showToast('Đã khôi phục dữ liệu mẫu ban đầu.', 'info');
+        showToast('Đã làm sạch sổ lỗi, sẵn sàng ghi dữ liệu mới!', 'info');
       },
     });
   };
@@ -650,7 +836,7 @@ export function App() {
               }`}
             >
               <span className="flex items-center gap-2.5 min-w-0">
-                <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-white' : 'text-slate-500'}`} />
+                <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-white' : item.iconColorCls}`} />
                 <span className="truncate">
                   <span className={`text-xs mr-1 tabular-nums ${isActive ? 'text-white/80' : 'text-slate-400'}`}>
                     {item.num}.
@@ -681,9 +867,9 @@ export function App() {
               {state.profile.todayReviewed}/{state.profile.dailyGoal} lượt
             </span>
           </div>
-          <div className="mt-1.5 h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+          <div className="mt-1.5 h-2 w-full rounded-full bg-[#FEF08A]/70 overflow-hidden">
             <div
-              className="h-full rounded-full bg-[#ff7b1c] transition-all duration-300"
+              className="h-full rounded-full bg-[#2EAD7B] transition-all duration-300"
               style={{ width: `${dailyPct}%` }}
             />
           </div>
@@ -743,11 +929,12 @@ export function App() {
           </button>
           <button
             type="button"
-            onClick={handleResetSample}
+            onClick={handleResetAll}
+            title="Xóa toàn bộ dữ liệu để bắt đầu mới"
             className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition-colors"
           >
             <RotateCcw className="h-3 w-3" />
-            <span>Mẫu</span>
+            <span>Làm sạch</span>
           </button>
           <input
             ref={fileInputRef}
@@ -825,14 +1012,24 @@ export function App() {
               </span>
             </div>
 
-            <button
-              type="button"
-              onClick={() => openAddModal(activeTab === 'reading' ? 'reading' : 'listening')}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#196eef] px-4 py-2 text-sm font-semibold text-white hover:bg-[#1155c7] transition-colors whitespace-nowrap shrink-0"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Ghi lỗi mới</span>
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleOpenScoreModal}
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-[#BCA4FF] bg-[#BCA4FF]/25 px-3.5 py-2 text-sm font-semibold text-[#4c1d95] hover:bg-[#BCA4FF]/40 transition-colors whitespace-nowrap shrink-0"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Chấm Full Test</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => openAddModal(activeTab === 'reading' ? 'reading' : 'listening')}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#196eef] px-4 py-2 text-sm font-semibold text-white hover:bg-[#1155c7] transition-colors whitespace-nowrap shrink-0"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Ghi lỗi mới</span>
+              </button>
+            </div>
           </header>
 
           {/* Active View */}
@@ -841,7 +1038,11 @@ export function App() {
               <DashboardView
                 state={state}
                 onNavigate={navigate}
-                onOpenPracticeModal={() => openAddModal('practice')}
+                onOpenPracticeModal={handleOpenPracticeModal}
+                onDeletePracticeLog={handleDeletePracticeLog}
+                onUpdateTargetScore={handleUpdateTargetScore}
+                onOpenScoreModal={handleOpenScoreModal}
+                onDeleteFullTestScore={handleDeleteFullTestScore}
                 onToggleTask={handleToggleTask}
                 onAddCustomTask={handleAddCustomTask}
                 onDeleteCustomTask={handleDeleteCustomTask}
@@ -1010,12 +1211,16 @@ export function App() {
         editingVocab={editingVocab}
         editingGrammar={editingGrammar}
         partStats={state.partStats}
+        practiceLogs={state.practiceLogs}
+        practiceInitialDate={practiceInitialDate}
         onClose={() => setModalOpen(false)}
         onSaveListening={handleSaveListening}
         onSaveReading={handleSaveReading}
         onSaveVocab={(data, editId) => handleSaveVocab(data, editId || undefined)}
         onSaveGrammar={(data, editId) => handleSaveGrammar(data, editId || undefined)}
+        onAddPracticeLog={handleAddPracticeLog}
         onSavePracticeStats={handleSavePracticeStats}
+        onAddFullTestScore={handleAddFullTestScore}
       />
 
       <ConfirmDialog

@@ -87,7 +87,7 @@ export const FlashcardView: React.FC<FlashcardViewProps> = ({
     return { due, mastered, hard, total: scopedVocab.length };
   }, [scopedVocab, today]);
 
-  // --- FLASHCARD SM-2 STATE ---
+  // --- FLASHCARD STATE ---
   const [queueIds, setQueueIds] = useState<string[]>([]);
   const [flipped, setFlipped] = useState(false);
   const [showHint, setShowHint] = useState(false);
@@ -355,7 +355,7 @@ export const FlashcardView: React.FC<FlashcardViewProps> = ({
       <section className="glass-panel rounded-2xl p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h1 className="text-xl font-bold text-slate-900">06. Flashcard thông minh (SM-2) &amp; Luyện nhớ</h1>
+            <h1 className="font-borel text-2xl sm:text-[26px] text-[#1155c7]">06. Flashcards &amp; Luyện nhớ</h1>
             <p className="text-sm text-slate-600 mt-0.5 tabular-nums">
               Đến hạn: <strong className="text-[#e86007]">{stats.due.toLocaleString('vi-VN')}</strong> · Hay quên:{' '}
               <strong className="text-slate-900">{stats.hard.toLocaleString('vi-VN')}</strong> · Thành thạo:{' '}
@@ -366,9 +366,9 @@ export const FlashcardView: React.FC<FlashcardViewProps> = ({
             <div className="flex flex-wrap items-center gap-1 rounded-xl bg-slate-100 p-1">
               {(
                 [
-                  { id: 'flashcard', label: 'Lật thẻ SM-2' },
-                  { id: 'cloze', label: 'Điền ngữ cảnh' },
-                  { id: 'match', label: 'Ghép Paraphrase' },
+                  { id: 'flashcard', label: 'Lật thẻ' },
+                  { id: 'cloze', label: 'Điền từ' },
+                  { id: 'match', label: 'Ghép thẻ Paraphrase' },
                   { id: 'audio', label: 'Nghe chọn nghĩa' },
                 ] as const
               ).map((m) => (
@@ -397,7 +397,7 @@ export const FlashcardView: React.FC<FlashcardViewProps> = ({
         </div>
       </section>
 
-      {/* MODE 1: SM-2 3D FLASHCARD */}
+      {/* MODE 1: 3D FLASHCARD */}
       {mode === 'flashcard' && (
         <section className="glass-panel rounded-2xl p-6 sm:p-8 flex flex-col items-center">
           {/* Deck filter + Unit filter + progress */}
@@ -459,36 +459,40 @@ export const FlashcardView: React.FC<FlashcardViewProps> = ({
 
           {!currentCard ? (
             <div className="py-12 text-center flex flex-col items-center max-w-md">
-              <PixelFishMascot size={78} mood="cheer" />
+              <PixelFishMascot size={78} mood={stats.total === 0 ? 'idle' : 'cheer'} />
               <h2 className="font-borel text-2xl text-[#1155c7] mt-4">
-                Hoàn thành xuất sắc!
+                {stats.total === 0 ? 'Chưa có thẻ từ vựng nào' : 'Hoàn thành xuất sắc!'}
               </h2>
               <p className="text-sm text-slate-600 mt-1">
-                {sessionDone > 0
+                {stats.total === 0
+                  ? 'Hãy tự nhập từ vựng rút ra từ lỗi sai của bạn ở mục Kho từ vựng hoặc đẩy trực tiếp từ Sổ lỗi Listening/Reading để luyện Flashcards.'
+                  : sessionDone > 0
                   ? stats.due > 0 && deckFilter === 'DUE'
                     ? `Bạn vừa hoàn thành lượt ${sessionDone} thẻ! Còn ${stats.due.toLocaleString('vi-VN')} thẻ đến hạn trong bộ lọc này.`
-                    : `Bạn vừa ôn xong ${sessionDone} thẻ từ vựng. Thuật toán SM-2 đã tự động hẹn lịch nhắc lại đúng lúc bạn sắp quên.`
+                    : `Bạn vừa ôn xong ${sessionDone} thẻ từ vựng. Thuật toán thông minh đã tự động hẹn lịch nhắc lại đúng lúc bạn sắp quên.`
                   : 'Không có thẻ nào trong bộ lọc này. Bạn có thể chọn “Tất cả” hoặc đổi Unit để ôn củng cố thêm.'}
               </p>
-              <button
-                type="button"
-                onClick={() => {
-                  if (stats.due > 0 && deckFilter === 'DUE') {
-                    buildQueue('DUE', scopedVocab);
-                  } else {
-                    setDeckFilter('ALL');
-                    buildQueue('ALL', scopedVocab);
-                  }
-                }}
-                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#196eef] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1155c7] transition-colors"
-              >
-                <RotateCcw className="h-4 w-4" />
-                <span>
-                  {stats.due > 0 && deckFilter === 'DUE'
-                    ? `Học tiếp ${Math.min(SESSION_BATCH_SIZE, stats.due)} thẻ`
-                    : 'Ôn lại toàn bộ bộ thẻ'}
-                </span>
-              </button>
+              {stats.total > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (stats.due > 0 && deckFilter === 'DUE') {
+                      buildQueue('DUE', scopedVocab);
+                    } else {
+                      setDeckFilter('ALL');
+                      buildQueue('ALL', scopedVocab);
+                    }
+                  }}
+                  className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#196eef] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1155c7] transition-colors"
+                >
+                  <RotateCcw className="h-4 w-4" />
+                  <span>
+                    {stats.due > 0 && deckFilter === 'DUE'
+                      ? `Học tiếp ${Math.min(SESSION_BATCH_SIZE, stats.due)} thẻ`
+                      : 'Ôn lại toàn bộ bộ thẻ'}
+                  </span>
+                </button>
+              )}
             </div>
           ) : (
             <>
@@ -610,13 +614,13 @@ export const FlashcardView: React.FC<FlashcardViewProps> = ({
                     </div>
 
                     <div className="text-xs text-slate-500">
-                      Đánh giá độ nhớ phía dưới để SM-2 lên lịch ôn tối ưu
+                      Đánh giá độ nhớ phía dưới để hệ thống lên lịch ôn tối ưu
                     </div>
                   </div>
                 </div>
               </div>
 
-              {/* SM-2 Rating Buttons */}
+              {/* Rating Buttons */}
               <div className="mt-6 w-full max-w-xl">
                 {!flipped ? (
                   <button
@@ -662,12 +666,20 @@ export const FlashcardView: React.FC<FlashcardViewProps> = ({
       {/* MODE 2: CLOZE RECALL */}
       {mode === 'cloze' && (
         <section className="glass-panel rounded-2xl p-6 sm:p-8 flex flex-col items-center">
-          {clozeIdx >= clozeList.length ? (
+          {clozeList.length === 0 ? (
+            <div className="py-10 text-center flex flex-col items-center">
+              <PixelFishMascot size={72} mood="idle" />
+              <h2 className="font-borel text-2xl text-[#1155c7] mt-3">Chưa có từ vựng để điền từ</h2>
+              <p className="text-sm text-slate-600 mt-1">
+                Hãy thêm từ vào Kho từ vựng trước để luyện tập chế độ Điền từ nhé.
+              </p>
+            </div>
+          ) : clozeIdx >= clozeList.length ? (
             <div className="py-10 text-center flex flex-col items-center">
               <PixelFishMascot size={72} mood="cheer" />
               <h2 className="font-borel text-2xl text-[#1155c7] mt-3">Xong vòng điền từ!</h2>
               <p className="text-sm text-slate-600 mt-1">
-                Kết quả gõ từ đã được đồng bộ thẳng vào lịch ôn SM-2.
+                Kết quả gõ từ đã được đồng bộ thẳng vào lịch ôn tập.
               </p>
               <button
                 type="button"
@@ -769,7 +781,7 @@ export const FlashcardView: React.FC<FlashcardViewProps> = ({
         <section className="glass-panel rounded-2xl p-6 sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
             <div>
-              <h2 className="text-lg font-bold text-slate-900">Ghép đôi Paraphrase TOEIC</h2>
+              <h2 className="text-lg font-bold text-slate-900">Ghép thẻ Paraphrase TOEIC</h2>
               <p className="text-xs text-slate-500">Chọn 2 thẻ có nghĩa tương đương nhau nhanh nhất có thể</p>
             </div>
             <div className="flex items-center gap-4 text-sm font-semibold tabular-nums">
@@ -787,7 +799,15 @@ export const FlashcardView: React.FC<FlashcardViewProps> = ({
             </div>
           </div>
 
-          {matchedPairs.length === matchTiles.length / 2 && matchTiles.length > 0 ? (
+          {matchTiles.length === 0 ? (
+            <div className="py-10 text-center flex flex-col items-center">
+              <PixelFishMascot size={74} mood="idle" />
+              <h3 className="font-borel text-2xl text-[#1155c7] mt-3">Chưa có cặp paraphrase nào</h3>
+              <p className="text-sm text-slate-600 mt-1">
+                Hãy thêm các cặp từ tương đương ở mục Kho từ vựng → Paraphrase để chơi ghép thẻ nhé.
+              </p>
+            </div>
+          ) : matchedPairs.length === matchTiles.length / 2 ? (
             <div className="py-10 text-center flex flex-col items-center">
               <PixelFishMascot size={76} mood="cheer" />
               <h3 className="font-borel text-2xl text-[#1155c7] mt-3">Quá đỉnh! ({matchElapsed} giây)</h3>
@@ -836,7 +856,15 @@ export const FlashcardView: React.FC<FlashcardViewProps> = ({
       {/* MODE 4: AUDIO QUIZ */}
       {mode === 'audio' && (
         <section className="glass-panel rounded-2xl p-6 sm:p-8 flex flex-col items-center">
-          {audioIdx >= audioList.length ? (
+          {audioList.length === 0 ? (
+            <div className="py-10 text-center flex flex-col items-center">
+              <PixelFishMascot size={74} mood="idle" />
+              <h2 className="font-borel text-2xl text-[#1155c7] mt-3">Chưa có từ vựng để nghe</h2>
+              <p className="text-sm text-slate-600 mt-1">
+                Hãy thêm ít nhất 1 từ vào Kho từ vựng để luyện Nghe chọn nghĩa nhé.
+              </p>
+            </div>
+          ) : audioIdx >= audioList.length ? (
             <div className="py-10 text-center flex flex-col items-center">
               <PixelFishMascot size={74} mood="cheer" />
               <h2 className="font-borel text-2xl text-[#1155c7] mt-3">

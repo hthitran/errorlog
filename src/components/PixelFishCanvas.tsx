@@ -225,7 +225,7 @@ export const PixelFishCanvas: React.FC<PixelFishCanvasProps> = ({ paused = false
 
       seaweeds.length = 0;
       const step = width < 768 ? 72 : 96;
-      const shades = ['#3b82f6', '#2563eb', '#60a5fa'];
+      const shades = ['#2EAD7B', '#F4A7D2', '#BCA4FF', '#FEF08A', '#196eef'];
       for (let x = 20; x < width; x += step) {
         seaweeds.push({
           x: x + (Math.random() * 30 - 15),
@@ -260,29 +260,25 @@ export const PixelFishCanvas: React.FC<PixelFishCanvasProps> = ({ paused = false
     };
 
     const renderFrame = (dt: number) => {
-      // Luminous sunlit pixel-ocean gradient so #196eef fish & orange fins pop vibrantly
-      const grad = ctx.createLinearGradient(0, 0, 0, height);
-      grad.addColorStop(0, '#eef7ff');
-      grad.addColorStop(0.38, '#d5eaff');
-      grad.addColorStop(0.76, '#b7d8ff');
-      grad.addColorStop(1, '#9ac6ff');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, width, height);
+      // Crisp flat pixel-ocean depth bands (zero gradients)
+      const bandColors = ['#eef7ff', '#deeeff', '#cce4ff', '#b9d9ff'];
+      const bandH = Math.ceil(height / bandColors.length);
+      for (let b = 0; b < bandColors.length; b++) {
+        ctx.fillStyle = bandColors[b];
+        ctx.fillRect(0, b * bandH, width, bandH);
+      }
 
-      // Subtle diagonal sunbeams from top-left
+      // Subtle flat diagonal sunbeams from top-left
       ctx.save();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
       for (let i = 0; i < 4; i++) {
         const sway = Math.sin(elapsed * 0.35 + i * 1.4) * 28;
         const bx = width * (0.12 + i * 0.25) + sway;
-        const beamGrad = ctx.createLinearGradient(bx, 0, bx + 120, height * 0.72);
-        beamGrad.addColorStop(0, 'rgba(255, 255, 255, 0.36)');
-        beamGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-        ctx.fillStyle = beamGrad;
         ctx.beginPath();
         ctx.moveTo(bx, 0);
-        ctx.lineTo(bx + 110, 0);
-        ctx.lineTo(bx + 260, height * 0.75);
-        ctx.lineTo(bx + 90, height * 0.75);
+        ctx.lineTo(bx + 100, 0);
+        ctx.lineTo(bx + 240, height * 0.72);
+        ctx.lineTo(bx + 90, height * 0.72);
         ctx.closePath();
         ctx.fill();
       }

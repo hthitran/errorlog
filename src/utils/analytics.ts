@@ -2,10 +2,85 @@ import type {
   ActionPlanTask,
   AppState,
   NavTab,
+  PartPracticeStats,
+  PracticeScope,
   ToeicPart,
 } from '../types/toeic';
-import { ALL_PARTS, isKnowledgeCategory } from '../data/constants';
+import {
+  ALL_PARTS,
+  LISTENING_PARTS,
+  READING_PARTS,
+  TOEIC_PART_WEIGHTS,
+  isKnowledgeCategory,
+} from '../data/constants';
 import { addDays, getNextDueStage, getTodayStr, isVocabDue } from './srs';
+
+function distributeAmountByParts(total: number, parts: ToeicPart[]): Record<ToeicPart, number> {
+  const result: Record<ToeicPart, number> = {
+    'Part 1': 0,
+    'Part 2': 0,
+    'Part 3': 0,
+    'Part 4': 0,
+    'Part 5': 0,
+    'Part 6': 0,
+    'Part 7': 0,
+  };
+  if (total <= 0 || parts.length === 0) return result;
+  if (parts.length === 1) {
+    result[parts[0]] = total;
+    return result;
+  }
+
+  const weightSum = parts.reduce((sum, p) => sum + TOEIC_PART_WEIGHTS[p], 0);
+  const rawAllocations = parts.map((part) => {
+    const exact = (total * TOEIC_PART_WEIGHTS[part]) / weightSum;
+    const floored = Math.floor(exact);
+    return { part, floored, remainder: exact - floored };
+  });
+
+  let allocated = 0;
+  for (const item of rawAllocations) {
+    result[item.part] = item.floored;
+    allocated += item.floored;
+  }
+
+  let left = total - allocated;
+  rawAllocations.sort((a, b) => b.remainder - a.remainder);
+  for (let i = 0; i < rawAllocations.length && left > 0; i++) {
+    result[rawAllocations[i].part] += 1;
+    left -= 1;
+  }
+  return result;
+}
+
+export function applyPracticeLogToPartStats(
+  partStats: PartPracticeStats[],
+  scope: PracticeScope,
+  questionsPracticed: number,
+  wrongCount: number,
+  direction: 1 | -1
+): PartPracticeStats[] {
+  const targetParts: ToeicPart[] =
+    scope === 'Full Test (L&R)'
+      ? ALL_PARTS
+      : scope === 'Listening (P1–P4)'
+      ? LISTENING_PARTS
+      : scope === 'Reading (P5–P7)'
+      ? READING_PARTS
+      : [scope];
+
+  const qDist = distributeAmountByParts(Math.max(0, questionsPracticed), targetParts);
+  const wDist = distributeAmountByParts(Math.max(0, Math.min(wrongCount, questionsPracticed)), targetParts);
+
+  return ALL_PARTS.map((part) => {
+    const current = partStats.find((s) => s.part === part) || { part, practiced: 0, baselineWrong: 0 };
+    return {
+      part,
+      practiced: Math.max(0, current.practiced + direction * qDist[part]),
+      baselineWrong: Math.max(0, current.baselineWrong + direction * wDist[part]),
+    };
+  });
+}
 
 export interface PatternInsight {
   id: string;
@@ -191,7 +266,7 @@ export function computeDashboardAnalytics(state: AppState): DashboardAnalytics {
       id: 'pat-paraphrase',
       title: `Dễ dính bẫy Paraphrase & Distractor (${paraDistCount} lỗi)`,
       detail: 'Nghe/thấy từ khóa giống hệt dễ khiến bạn chọn nhầm đáp án nhiễu thay vì nghĩa tương đương.',
-      action: 'Chơi 1 vòng Ghép đôi Paraphrase và đọc bảng TOEIC Paraphrase Bank.',
+      action: 'Chơi 1 vòng Ghép thẻ Paraphrase và đọc bảng TOEIC Paraphrase Bank.',
       targetTab: 'flashcards',
       priority: 'high',
     });
