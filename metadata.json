@@ -1,0 +1,6 @@
+{
+  "name": "FinLog — Sổ lỗi TOEIC",
+  "description": "Hệ thống theo dõi, phân tích lỗi TOEIC L&R thông minh kết hợp kho từ vựng, ngữ pháp, lộ trình ôn tập D1-D3-D7-D14 và flashcard lặp lại ngắt quãng SM-2.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

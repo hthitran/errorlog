@@ -1,0 +1,1220 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { HelpCircle, Loader2, RefreshCw, Volume2, X } from 'lucide-react';
+import type {
+  AnswerChoice,
+  ErrorSeverity,
+  GrammarItem,
+  ListeningError,
+  ListeningPart,
+  PartPracticeStats,
+  ReadingError,
+  ReadingErrorGroup,
+  ReadingPart,
+  ReviewStatus,
+  ToeicPart,
+  VocabItem,
+} from '../types/toeic';
+import {
+  ALL_PARTS,
+  GRAMMAR_TOPICS,
+  LISTENING_CATEGORIES,
+  LISTENING_PART_QUESTION_TYPES,
+  LISTENING_PARTS,
+  READING_CATEGORIES_BY_GROUP,
+  READING_ERROR_GROUPS,
+  READING_PART_QUESTION_TYPES,
+  READING_PARTS,
+} from '../data/constants';
+import { getTodayStr } from '../utils/srs';
+import { speakEnglish } from '../utils/speech';
+import { lookupFreeCambridgeUsIpa } from '../utils/freeIpa';
+import { lookupFreeRootMnemonic } from '../utils/freeMnemonic';
+
+const POS_OPTIONS = [
+  { value: 'v.', label: 'v. (Động từ)' },
+  { value: 'n.', label: 'n. (Danh từ)' },
+  { value: 'adj.', label: 'adj. (Tính từ)' },
+  { value: 'adv.', label: 'adv. (Trạng từ)' },
+  { value: 'phr. v.', label: 'phr. v. (Cụm động từ)' },
+  { value: 'phrase', label: 'phrase (Cụm từ)' },
+  { value: 'idiom', label: 'idiom (Thành ngữ)' },
+  { value: 'prep.', label: 'prep. (Giới từ)' },
+  { value: 'conj.', label: 'conj. (Liên từ)' },
+  { value: 'pron.', label: 'pron. (Đại từ)' },
+];
+
+const ROOT_TIPS: { title: string; formula: string; example: string }[] = [
+  {
+    title: '1. Tiền tố (Prefix)',
+    formula: 'Nắm tiền tố chỉ thời gian/hướng: pre- (trước), post- (sau), re- (lại), dis- (lệch/không).',
+    example: 'reimburse = RE (lại) + BURSE (ví tiền) → trả lại tiền.',
+  },
+  {
+    title: '2. Gốc từ (Root)',
+    formula: 'Gắn gốc Latin/Hy Lạp với một từ quen thuộc để nhớ cả họ từ.',
+    example: 'expedite = EX (ra) + PED (bàn chân, như pedal) → tăng tốc, đẩy nhanh.',
+  },
+  {
+    title: '3. Hậu tố từ loại (Suffix)',
+    formula: 'Nhận diện đuôi từ: -tion/-ment (N), -able/-ive (Adj), -ify/-ize (V), -ly (Adv).',
+    example: 'postpone → postponement (n), renovate → renovation (n).',
+  },
+  {
+    title: '4. Ghép toàn bộ chuỗi',
+    formula: 'Viết ngắn theo mẫu: THÀNH PHẦN (nghĩa) + THÀNH PHẦN (nghĩa) → nghĩa chính.',
+    example: 'POST (sau) + PONE (đặt) → đặt ra sau = trì hoãn.',
+  },
+];
+
+export type ModalKind = 'listening' | 'reading' | 'vocab' | 'grammar' | 'practice';
+
+export interface QuickAddModalProps {
+  open: boolean;
+  kind: ModalKind;
+  onChangeKind: (kind: ModalKind) => void;
+  editingListening?: ListeningError | null;
+  editingReading?: ReadingError | null;
+  editingVocab?: VocabItem | null;
+  editingGrammar?: GrammarItem | null;
+  partStats: PartPracticeStats[];
+  onClose: () => void;
+  onSaveListening: (data: Omit<ListeningError, 'id'>, editId?: string) => void;
+  onSaveReading: (data: Omit<ReadingError, 'id'>, editId?: string) => void;
+  onSaveVocab: (data: Omit<VocabItem, 'id' | 'srs'>, editId?: string) => void;
+  onSaveGrammar: (data: Omit<GrammarItem, 'id'>, editId?: string) => void;
+  onSavePracticeStats: (stats: PartPracticeStats[]) => void;
+}
+
+const CHOICES: AnswerChoice[] = ['A', 'B', 'C', 'D'];
+const INPUT_CLS =
+  'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#196eef] focus:outline-none';
+const LABEL_CLS = 'block text-xs font-semibold text-slate-600 mb-1';
+
+export const QuickAddModal: React.FC<QuickAddModalProps> = ({
+  open,
+  kind,
+  onChangeKind,
+  editingListening,
+  editingReading,
+  editingVocab,
+  editingGrammar,
+  partStats,
+  onClose,
+  onSaveListening,
+  onSaveReading,
+  onSaveVocab,
+  onSaveGrammar,
+  onSavePracticeStats,
+}) => {
+  // Listening form
+  const [lForm, setLForm] = useState({
+    date: getTodayStr(),
+    source: 'ETS 2024 Test 04',
+    part: 'Part 3' as ListeningPart,
+    questionNo: '',
+    questionType: 'Detail',
+    questionPrompt: '',
+    transcript: '',
+    myAnswer: 'A' as AnswerChoice,
+    correctAnswer: 'B' as AnswerChoice,
+    errorCategory: 'Paraphrasing',
+    errorAnalysis: '',
+    evidence: '',
+    vocabulary: '',
+    paraphrase: '',
+    solution: '',
+    reviewStatus: 'Unresolved' as ReviewStatus,
+    severity: 'Moderate' as ErrorSeverity,
+  });
+
+  // Reading form
+  const [rForm, setRForm] = useState({
+    date: getTodayStr(),
+    source: 'ETS 2024 Test 04',
+    part: 'Part 5' as ReadingPart,
+    questionNo: '',
+    questionType: 'Word Form',
+    question: '',
+    optA: '',
+    optB: '',
+    optC: '',
+    optD: '',
+    context: '',
+    myAnswer: 'A' as AnswerChoice,
+    correctAnswer: 'B' as AnswerChoice,
+    errorGroup: 'Vocabulary Errors' as ReadingErrorGroup,
+    errorCategory: 'Word form confusion',
+    explanation: '',
+    evidence: '',
+    vocabulary: '',
+    grammarPoint: '',
+    solution: '',
+    reviewStatus: 'Unresolved' as ReviewStatus,
+    severity: 'Moderate' as ErrorSeverity,
+  });
+
+  // Vocab form
+  const [vForm, setVForm] = useState({
+    word: '',
+    pos: 'v.',
+    ipa: '',
+    meaning: '',
+    collocation: '',
+    synonym: '',
+    antonym: '',
+    wordFamily: '',
+    example: '',
+    mnemonic: '',
+    source: 'Part 5' as ToeicPart,
+  });
+
+  // Auto Cambridge US IPA lookup state (zero API key, browser-side)
+  const [ipaStatus, setIpaStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [ipaNote, setIpaNote] = useState('');
+  const [ipaError, setIpaError] = useState('');
+  const ipaManuallyEditedRef = useRef(false);
+  const ipaAbortRef = useRef<AbortController | null>(null);
+  const lastLookedUpRef = useRef('');
+
+  // Auto mnemonic lookup state (word-root only, zero API key, offline)
+  const [mnemonicStatus, setMnemonicStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [mnemonicNote, setMnemonicNote] = useState('');
+  const [mnemonicError, setMnemonicError] = useState('');
+  const [showMnemonicGuide, setShowMnemonicGuide] = useState(false);
+  const mnemonicManuallyEditedRef = useRef(false);
+  const lastMnemonicKeyRef = useRef('');
+
+  // Grammar form
+  const [gForm, setGForm] = useState({
+    topic: GRAMMAR_TOPICS[0].name,
+    title: '',
+    knowledge: '',
+    commonMistake: '',
+    example: '',
+    practiceDone: 0,
+    practiceTarget: 5,
+    status: 'Need Review' as GrammarItem['status'],
+  });
+
+  // Practice stats form
+  const [pStats, setPStats] = useState<PartPracticeStats[]>(partStats);
+
+  useEffect(() => {
+    if (!open) return;
+    if (editingListening) {
+      const { id: _id, ...rest } = editingListening;
+      void _id;
+      setLForm(rest);
+    } else {
+      setLForm({
+        date: getTodayStr(),
+        source: 'ETS 2024 Test 04',
+        part: 'Part 3',
+        questionNo: '',
+        questionType: 'Detail',
+        questionPrompt: '',
+        transcript: '',
+        myAnswer: 'A',
+        correctAnswer: 'B',
+        errorCategory: 'Paraphrasing',
+        errorAnalysis: '',
+        evidence: '',
+        vocabulary: '',
+        paraphrase: '',
+        solution: '',
+        reviewStatus: 'Unresolved',
+        severity: 'Moderate',
+      });
+    }
+
+    if (editingReading) {
+      setRForm({
+        date: editingReading.date,
+        source: editingReading.source,
+        part: editingReading.part,
+        questionNo: editingReading.questionNo,
+        questionType: editingReading.questionType,
+        question: editingReading.question,
+        optA: editingReading.options?.A || '',
+        optB: editingReading.options?.B || '',
+        optC: editingReading.options?.C || '',
+        optD: editingReading.options?.D || '',
+        context: editingReading.context,
+        myAnswer: editingReading.myAnswer,
+        correctAnswer: editingReading.correctAnswer,
+        errorGroup: editingReading.errorGroup,
+        errorCategory: editingReading.errorCategory,
+        explanation: editingReading.explanation,
+        evidence: editingReading.evidence,
+        vocabulary: editingReading.vocabulary,
+        grammarPoint: editingReading.grammarPoint,
+        solution: editingReading.solution,
+        reviewStatus: editingReading.reviewStatus,
+        severity: editingReading.severity,
+      });
+    } else {
+      setRForm({
+        date: getTodayStr(),
+        source: 'ETS 2024 Test 04',
+        part: 'Part 5',
+        questionNo: '',
+        questionType: 'Word Form',
+        question: '',
+        optA: '',
+        optB: '',
+        optC: '',
+        optD: '',
+        context: '',
+        myAnswer: 'A',
+        correctAnswer: 'B',
+        errorGroup: 'Vocabulary Errors',
+        errorCategory: 'Word form confusion',
+        explanation: '',
+        evidence: '',
+        vocabulary: '',
+        grammarPoint: '',
+        solution: '',
+        reviewStatus: 'Unresolved',
+        severity: 'Moderate',
+      });
+    }
+
+    if (editingVocab) {
+      const { id: _id, srs: _srs, ...rest } = editingVocab;
+      void _id;
+      void _srs;
+      setVForm(rest);
+    } else {
+      setVForm({
+        word: '',
+        pos: 'v.',
+        ipa: '',
+        meaning: '',
+        collocation: '',
+        synonym: '',
+        antonym: '',
+        wordFamily: '',
+        example: '',
+        mnemonic: '',
+        source: 'Part 5',
+      });
+    }
+
+    if (editingGrammar) {
+      setGForm({
+        topic: editingGrammar.topic,
+        title: editingGrammar.title,
+        knowledge: editingGrammar.knowledge,
+        commonMistake: editingGrammar.commonMistake,
+        example: editingGrammar.example,
+        practiceDone: editingGrammar.practiceDone,
+        practiceTarget: editingGrammar.practiceTarget,
+        status: editingGrammar.status,
+      });
+    } else {
+      setGForm({
+        topic: GRAMMAR_TOPICS[0].name,
+        title: '',
+        knowledge: '',
+        commonMistake: '',
+        example: '',
+        practiceDone: 0,
+        practiceTarget: 5,
+        status: 'Need Review',
+      });
+    }
+
+    setPStats(partStats.map((s) => ({ ...s })));
+    setIpaStatus('idle');
+    setIpaNote('');
+    setIpaError('');
+    ipaManuallyEditedRef.current = Boolean(editingVocab?.id && editingVocab.ipa);
+    lastLookedUpRef.current = editingVocab?.id && editingVocab.ipa
+      ? `${editingVocab.word.trim().toLowerCase()}||${editingVocab.pos.trim().toLowerCase()}`
+      : '';
+    setMnemonicStatus('idle');
+    setMnemonicNote('');
+    setMnemonicError('');
+    setShowMnemonicGuide(false);
+    mnemonicManuallyEditedRef.current = Boolean(editingVocab?.id && editingVocab.mnemonic);
+    lastMnemonicKeyRef.current = editingVocab?.id && editingVocab.mnemonic
+      ? `${editingVocab.word.trim().toLowerCase()}||${editingVocab.meaning.trim().toLowerCase()}`
+      : '';
+    return () => {
+      ipaAbortRef.current?.abort();
+    };
+  }, [open, editingListening, editingReading, editingVocab, editingGrammar, partStats]);
+
+  const fetchCambridgeIpa = useCallback(async (word: string, pos: string, force = false) => {
+    const cleanWord = word.trim();
+    const cleanPos = pos.trim();
+    if (cleanWord.length < 2 || !/[a-zA-Z]/.test(cleanWord)) {
+      setIpaStatus('idle');
+      setIpaNote('');
+      setIpaError('');
+      return;
+    }
+
+    const key = `${cleanWord.toLowerCase()}||${cleanPos.toLowerCase()}`;
+    if (!force && (ipaManuallyEditedRef.current || lastLookedUpRef.current === key)) {
+      return;
+    }
+
+    ipaAbortRef.current?.abort();
+    const controller = new AbortController();
+    ipaAbortRef.current = controller;
+
+    setIpaStatus('loading');
+    setIpaError('');
+    setIpaNote('');
+
+    try {
+      const result = await lookupFreeCambridgeUsIpa(cleanWord, cleanPos, controller.signal);
+      if (controller.signal.aborted) return;
+
+      if (!result?.ipa) {
+        setIpaStatus('error');
+        setIpaError('Chưa tìm thấy phiên âm cho từ này. Bạn có thể tự nhập hoặc bấm Tra lại.');
+        return;
+      }
+
+      lastLookedUpRef.current = key;
+      ipaManuallyEditedRef.current = false;
+      setVForm((prev) => {
+        if (prev.word.trim().toLowerCase() !== cleanWord.toLowerCase()) return prev;
+        return { ...prev, ipa: result.ipa };
+      });
+      setIpaNote(result.note || '');
+      setIpaStatus('success');
+    } catch (err: unknown) {
+      if (err instanceof DOMException && err.name === 'AbortError') return;
+      if (err instanceof Error && err.name === 'AbortError') return;
+      setIpaStatus('error');
+      setIpaError('Không kết nối được nguồn từ điển. Bạn vẫn có thể tự nhập IPA.');
+    }
+  }, []);
+
+  // Automatically trigger debounced US IPA lookup when typing word or changing POS
+  useEffect(() => {
+    if (!open || kind !== 'vocab') return;
+    const cleanWord = vForm.word.trim();
+    if (cleanWord.length < 2 || !/[a-zA-Z]/.test(cleanWord)) {
+      setIpaStatus('idle');
+      setIpaNote('');
+      setIpaError('');
+      return;
+    }
+    if (ipaManuallyEditedRef.current) return;
+    const key = `${cleanWord.toLowerCase()}||${vForm.pos.trim().toLowerCase()}`;
+    if (lastLookedUpRef.current === key) return;
+
+    const timer = window.setTimeout(() => {
+      void fetchCambridgeIpa(cleanWord, vForm.pos, false);
+    }, 350);
+
+    return () => window.clearTimeout(timer);
+  }, [open, kind, vForm.word, vForm.pos, fetchCambridgeIpa]);
+
+  const fetchMnemonic = useCallback(
+    (
+      word: string,
+      pos: string,
+      meaning: string,
+      force = false,
+      previous = ''
+    ) => {
+      const cleanWord = word.trim();
+      const cleanMeaning = meaning.trim();
+      if (cleanWord.length < 2 || !/[a-zA-Z]/.test(cleanWord)) {
+        setMnemonicStatus('idle');
+        setMnemonicNote('');
+        setMnemonicError('');
+        return;
+      }
+
+      const key = `${cleanWord.toLowerCase()}||${cleanMeaning.toLowerCase()}`;
+      if (!force && (mnemonicManuallyEditedRef.current || lastMnemonicKeyRef.current === key)) {
+        return;
+      }
+
+      const result = lookupFreeRootMnemonic(
+        cleanWord,
+        pos.trim(),
+        cleanMeaning,
+        force ? previous : ''
+      );
+
+      if (!result?.mnemonic) {
+        setMnemonicStatus('error');
+        setMnemonicNote('');
+        setMnemonicError('Từ này chưa có gốc Latin/Hy Lạp rõ ràng. Bạn có thể tự ghi ngắn theo khung Hướng dẫn bên cạnh.');
+        return;
+      }
+
+      lastMnemonicKeyRef.current = key;
+      mnemonicManuallyEditedRef.current = false;
+      setVForm((prev) => {
+        if (prev.word.trim().toLowerCase() !== cleanWord.toLowerCase()) return prev;
+        return { ...prev, mnemonic: result.mnemonic };
+      });
+      setMnemonicNote(result.note || '');
+      setMnemonicStatus('success');
+      setMnemonicError('');
+    },
+    []
+  );
+
+  // Auto-generate word-root mnemonic offline (zero API key) once word is typed (and refine when meaning updates)
+  useEffect(() => {
+    if (!open || kind !== 'vocab') return;
+    const cleanWord = vForm.word.trim();
+    const cleanMeaning = vForm.meaning.trim();
+    if (cleanWord.length < 3 || !/[a-zA-Z]/.test(cleanWord)) {
+      setMnemonicStatus('idle');
+      setMnemonicNote('');
+      setMnemonicError('');
+      return;
+    }
+    if (mnemonicManuallyEditedRef.current) return;
+    const key = `${cleanWord.toLowerCase()}||${cleanMeaning.toLowerCase()}`;
+    if (lastMnemonicKeyRef.current === key) return;
+
+    const timer = window.setTimeout(() => {
+      fetchMnemonic(cleanWord, vForm.pos, cleanMeaning, false);
+    }, 350);
+
+    return () => window.clearTimeout(timer);
+  }, [open, kind, vForm.word, vForm.pos, vForm.meaning, fetchMnemonic]);
+
+  if (!open) return null;
+
+  const isEditing = Boolean(editingListening?.id || editingReading?.id || editingVocab?.id || editingGrammar?.id);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-xs p-4"
+      role="dialog"
+      aria-modal="true"
+      onClick={onClose}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="glass-panel-strong animate-pop-in w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl p-6"
+      >
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">
+              {kind === 'practice'
+                ? 'Cập nhật số câu đã luyện'
+                : isEditing
+                ? 'Chỉnh sửa mục đã lưu'
+                : 'Ghi nhận dữ liệu học tập mới'}
+            </h2>
+            {!isEditing && kind !== 'practice' && (
+              <div className="mt-3 inline-flex flex-wrap items-center gap-1 rounded-xl bg-slate-100 p-1">
+                {(
+                  [
+                    { id: 'listening', label: 'Lỗi Listening' },
+                    { id: 'reading', label: 'Lỗi Reading' },
+                    { id: 'vocab', label: 'Từ vựng' },
+                    { id: 'grammar', label: 'Ngữ pháp' },
+                  ] as const
+                ).map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => onChangeKind(t.id)}
+                    className={`rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
+                      kind === t.id ? 'bg-white text-[#196eef] shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Đóng"
+            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* LISTENING FORM */}
+        {kind === 'listening' && (
+          <form
+            className="mt-5 space-y-3.5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              onSaveListening(lForm, editingListening?.id);
+              onClose();
+            }}
+          >
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div>
+                <label className={LABEL_CLS}>Ngày</label>
+                <input type="date" required value={lForm.date} onChange={(e) => setLForm({ ...lForm, date: e.target.value })} className={INPUT_CLS} />
+              </div>
+              <div>
+                <label className={LABEL_CLS}>Bộ đề</label>
+                <input type="text" required value={lForm.source} onChange={(e) => setLForm({ ...lForm, source: e.target.value })} placeholder="ETS Test 01" className={INPUT_CLS} />
+              </div>
+              <div>
+                <label className={LABEL_CLS}>Part</label>
+                <select
+                  value={lForm.part}
+                  onChange={(e) => {
+                    const part = e.target.value as ListeningPart;
+                    setLForm({ ...lForm, part, questionType: LISTENING_PART_QUESTION_TYPES[part][0] });
+                  }}
+                  className={INPUT_CLS}
+                >
+                  {LISTENING_PARTS.map((p) => (
+                    <option key={p} value={p}>{p}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className={LABEL_CLS}>Số câu</label>
+                <input type="text" required value={lForm.questionNo} onChange={(e) => setLForm({ ...lForm, questionNo: e.target.value })} placeholder="vd: 44" className={INPUT_CLS} />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className={LABEL_CLS}>Dạng câu hỏi</label>
+                <select value={lForm.questionType} onChange={(e) => setLForm({ ...lForm, questionType: e.target.value })} className={INPUT_CLS}>
+                  {LISTENING_PART_QUESTION_TYPES[lForm.part].map((qt) => (
+                    <option key={qt} value={qt}>{qt}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className={LABEL_CLS}>Nhóm lỗi</label>
+                <select value={lForm.errorCategory} onChange={(e) => setLForm({ ...lForm, errorCategory: e.target.value })} className={INPUT_CLS}>
+                  {LISTENING_CATEGORIES.map((c) => (
+                    <option key={c.name} value={c.name}>{c.name} — {c.vi}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <label className={LABEL_CLS}>Chọn</label>
+                  <select value={lForm.myAnswer} onChange={(e) => setLForm({ ...lForm, myAnswer: e.target.value as AnswerChoice })} className={INPUT_CLS}>
+                    {CHOICES.map((c) => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className={LABEL_CLS}>Đúng</label>
+                  <select value={lForm.correctAnswer} onChange={(e) => setLForm({ ...lForm, correctAnswer: e.target.value as AnswerChoice })} className={INPUT_CLS}>
+                    {CHOICES.map((c) => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className={LABEL_CLS}>Mức</label>
+                  <select value={lForm.severity} onChange={(e) => setLForm({ ...lForm, severity: e.target.value as ErrorSeverity })} className={INPUT_CLS}>
+                    <option value="Minor">Nhẹ</option>
+                    <option value="Moderate">TB</option>
+                    <option value="Major">Nặng</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label className={LABEL_CLS}>Câu hỏi (Question)</label>
+              <input type="text" required value={lForm.questionPrompt} onChange={(e) => setLForm({ ...lForm, questionPrompt: e.target.value })} placeholder="What does the woman suggest?" className={INPUT_CLS} />
+            </div>
+
+            <div>
+              <label className={LABEL_CLS}>Transcript (tùy chọn)</label>
+              <textarea rows={2} value={lForm.transcript} onChange={(e) => setLForm({ ...lForm, transcript: e.target.value })} placeholder="Dán đoạn transcript chứa đáp án..." className={INPUT_CLS} />
+            </div>
+
+            <div>
+              <label className={LABEL_CLS}>Phân tích tại sao sai *</label>
+              <textarea rows={2} required value={lForm.errorAnalysis} onChange={(e) => setLForm({ ...lForm, errorAnalysis: e.target.value })} placeholder="Mình nghe nhầm từ nào hay bỏ lỡ paraphrase gì?" className={INPUT_CLS} />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className={LABEL_CLS}>Bằng chứng trong audio (Evidence)</label>
+                <input type="text" value={lForm.evidence} onChange={(e) => setLForm({ ...lForm, evidence: e.target.value })} placeholder='"Could we move it to Friday?"' className={INPUT_CLS} />
+              </div>
+              <div>
+                <label className={LABEL_CLS}>Paraphrase</label>
+                <input type="text" value={lForm.paraphrase} onChange={(e) => setLForm({ ...lForm, paraphrase: e.target.value })} placeholder="move to Friday → reschedule" className={INPUT_CLS} />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className={LABEL_CLS}>Từ vựng cần học (phẩy để ngăn cách)</label>
+                <input type="text" value={lForm.vocabulary} onChange={(e) => setLForm({ ...lForm, vocabulary: e.target.value })} placeholder="postpone, reschedule" className={INPUT_CLS} />
+              </div>
+              <div>
+                <label className={LABEL_CLS}>Cách xử lý lần sau *</label>
+                <input type="text" required value={lForm.solution} onChange={(e) => setLForm({ ...lForm, solution: e.target.value })} placeholder="Chú ý paraphrase hành động, không dò từ giống hệt." className={INPUT_CLS} />
+              </div>
+            </div>
+
+            <div className="pt-3 flex justify-end gap-2.5">
+              <button type="button" onClick={onClose} className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                Hủy
+              </button>
+              <button type="submit" className="rounded-xl bg-[#196eef] px-5 py-2 text-sm font-semibold text-white hover:bg-[#1155c7]">
+                {editingListening ? 'Lưu thay đổi' : 'Lưu lỗi & lên lịch ôn'}
+              </button>
+            </div>
+          </form>
+        )}
+
+        {/* READING FORM */}
+        {kind === 'reading' && (
+          <form
+            className="mt-5 space-y-3.5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const hasOpts = rForm.optA || rForm.optB || rForm.optC || rForm.optD;
+              onSaveReading(
+                {
+                  date: rForm.date,
+                  source: rForm.source,
+                  part: rForm.part,
+                  questionNo: rForm.questionNo,
+                  questionType: rForm.questionType,
+                  question: rForm.question,
+                  options: hasOpts ? { A: rForm.optA, B: rForm.optB, C: rForm.optC, D: rForm.optD } : undefined,
+                  context: rForm.context || rForm.question,
+                  myAnswer: rForm.myAnswer,
+                  correctAnswer: rForm.correctAnswer,
+                  errorGroup: rForm.errorGroup,
+                  errorCategory: rForm.errorCategory,
+                  explanation: rForm.explanation,
+                  evidence: rForm.evidence,
+                  vocabulary: rForm.vocabulary,
+                  grammarPoint: rForm.grammarPoint,
+                  solution: rForm.solution,
+                  reviewStatus: rForm.reviewStatus,
+                  severity: rForm.severity,
+                },
+                editingReading?.id
+              );
+              onClose();
+            }}
+          >
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div>
+                <label className={LABEL_CLS}>Ngày</label>
+                <input type="date" required value={rForm.date} onChange={(e) => setRForm({ ...rForm, date: e.target.value })} className={INPUT_CLS} />
+              </div>
+              <div>
+                <label className={LABEL_CLS}>Bộ đề</label>
+                <input type="text" required value={rForm.source} onChange={(e) => setRForm({ ...rForm, source: e.target.value })} className={INPUT_CLS} />
+              </div>
+              <div>
+                <label className={LABEL_CLS}>Part</label>
+                <select
+                  value={rForm.part}
+                  onChange={(e) => {
+                    const part = e.target.value as ReadingPart;
+                    setRForm({ ...rForm, part, questionType: READING_PART_QUESTION_TYPES[part][0] });
+                  }}
+                  className={INPUT_CLS}
+                >
+                  {READING_PARTS.map((p) => <option key={p} value={p}>{p}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className={LABEL_CLS}>Số câu</label>
+                <input type="text" required value={rForm.questionNo} onChange={(e) => setRForm({ ...rForm, questionNo: e.target.value })} placeholder="vd: 108" className={INPUT_CLS} />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className={LABEL_CLS}>Nhóm lỗi lớn</label>
+                <select
+                  value={rForm.errorGroup}
+                  onChange={(e) => {
+                    const g = e.target.value as ReadingErrorGroup;
+                    setRForm({ ...rForm, errorGroup: g, errorCategory: READING_CATEGORIES_BY_GROUP[g][0].name });
+                  }}
+                  className={INPUT_CLS}
+                >
+                  {READING_ERROR_GROUPS.map((g) => <option key={g} value={g}>{g}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className={LABEL_CLS}>Lỗi cụ thể</label>
+                <select value={rForm.errorCategory} onChange={(e) => setRForm({ ...rForm, errorCategory: e.target.value })} className={INPUT_CLS}>
+                  {READING_CATEGORIES_BY_GROUP[rForm.errorGroup].map((c) => (
+                    <option key={c.name} value={c.name}>{c.name} — {c.vi}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <label className={LABEL_CLS}>Chọn</label>
+                  <select value={rForm.myAnswer} onChange={(e) => setRForm({ ...rForm, myAnswer: e.target.value as AnswerChoice })} className={INPUT_CLS}>
+                    {CHOICES.map((c) => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className={LABEL_CLS}>Đúng</label>
+                  <select value={rForm.correctAnswer} onChange={(e) => setRForm({ ...rForm, correctAnswer: e.target.value as AnswerChoice })} className={INPUT_CLS}>
+                    {CHOICES.map((c) => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className={LABEL_CLS}>Mức</label>
+                  <select value={rForm.severity} onChange={(e) => setRForm({ ...rForm, severity: e.target.value as ErrorSeverity })} className={INPUT_CLS}>
+                    <option value="Minor">Nhẹ</option>
+                    <option value="Moderate">TB</option>
+                    <option value="Major">Nặng</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label className={LABEL_CLS}>Câu hỏi *</label>
+              <input type="text" required value={rForm.question} onChange={(e) => setRForm({ ...rForm, question: e.target.value })} placeholder="The company is looking for a highly _____ candidate." className={INPUT_CLS} />
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <input type="text" value={rForm.optA} onChange={(e) => setRForm({ ...rForm, optA: e.target.value })} placeholder="A. (tùy chọn)" className={INPUT_CLS} />
+              <input type="text" value={rForm.optB} onChange={(e) => setRForm({ ...rForm, optB: e.target.value })} placeholder="B. (tùy chọn)" className={INPUT_CLS} />
+              <input type="text" value={rForm.optC} onChange={(e) => setRForm({ ...rForm, optC: e.target.value })} placeholder="C. (tùy chọn)" className={INPUT_CLS} />
+              <input type="text" value={rForm.optD} onChange={(e) => setRForm({ ...rForm, optD: e.target.value })} placeholder="D. (tùy chọn)" className={INPUT_CLS} />
+            </div>
+
+            <div>
+              <label className={LABEL_CLS}>Ngữ cảnh / Đoạn văn (cho Part 6–7)</label>
+              <textarea rows={2} value={rForm.context} onChange={(e) => setRForm({ ...rForm, context: e.target.value })} className={INPUT_CLS} />
+            </div>
+
+            <div>
+              <label className={LABEL_CLS}>Giải thích chi tiết *</label>
+              <textarea rows={2} required value={rForm.explanation} onChange={(e) => setRForm({ ...rForm, explanation: e.target.value })} className={INPUT_CLS} />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className={LABEL_CLS}>Điểm ngữ pháp</label>
+                <input type="text" value={rForm.grammarPoint} onChange={(e) => setRForm({ ...rForm, grammarPoint: e.target.value })} placeholder="Adv + Adj + Noun" className={INPUT_CLS} />
+              </div>
+              <div>
+                <label className={LABEL_CLS}>Từ vựng cần học</label>
+                <input type="text" value={rForm.vocabulary} onChange={(e) => setRForm({ ...rForm, vocabulary: e.target.value })} placeholder="qualified, candidate" className={INPUT_CLS} />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className={LABEL_CLS}>Bằng chứng trong bài</label>
+                <input type="text" value={rForm.evidence} onChange={(e) => setRForm({ ...rForm, evidence: e.target.value })} className={INPUT_CLS} />
+              </div>
+              <div>
+                <label className={LABEL_CLS}>Chiến lược xử lý *</label>
+                <input type="text" required value={rForm.solution} onChange={(e) => setRForm({ ...rForm, solution: e.target.value })} placeholder="Xác định từ loại trước khi xét nghĩa." className={INPUT_CLS} />
+              </div>
+            </div>
+
+            <div className="pt-3 flex justify-end gap-2.5">
+              <button type="button" onClick={onClose} className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                Hủy
+              </button>
+              <button type="submit" className="rounded-xl bg-[#196eef] px-5 py-2 text-sm font-semibold text-white hover:bg-[#1155c7]">
+                {editingReading ? 'Lưu thay đổi' : 'Lưu lỗi & lên lịch ôn'}
+              </button>
+            </div>
+          </form>
+        )}
+
+        {/* VOCAB FORM */}
+        {kind === 'vocab' && (
+          <form
+            className="mt-5 space-y-3.5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              onSaveVocab(vForm, editingVocab?.id);
+              onClose();
+            }}
+          >
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="col-span-2">
+                <label className={LABEL_CLS}>Từ / Cụm từ *</label>
+                <input
+                  type="text"
+                  required
+                  value={vForm.word}
+                  onChange={(e) => {
+                    ipaManuallyEditedRef.current = false;
+                    setVForm({ ...vForm, word: e.target.value });
+                  }}
+                  placeholder="vd: record, postpone, complimentary"
+                  className={INPUT_CLS}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLS}>Từ loại</label>
+                <select
+                  value={POS_OPTIONS.some((o) => o.value === vForm.pos) ? vForm.pos : '__custom__'}
+                  onChange={(e) => {
+                    const nextPos = e.target.value === '__custom__' ? vForm.pos : e.target.value;
+                    ipaManuallyEditedRef.current = false;
+                    setVForm({ ...vForm, pos: nextPos });
+                  }}
+                  className={INPUT_CLS}
+                >
+                  {POS_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                  {!POS_OPTIONS.some((o) => o.value === vForm.pos) && vForm.pos && (
+                    <option value="__custom__">{vForm.pos}</option>
+                  )}
+                </select>
+              </div>
+              <div>
+                <label className={LABEL_CLS}>Nguồn</label>
+                <select value={vForm.source} onChange={(e) => setVForm({ ...vForm, source: e.target.value as ToeicPart })} className={INPUT_CLS}>
+                  {ALL_PARTS.map((p) => <option key={p} value={p}>{p}</option>)}
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className={LABEL_CLS}>Nghĩa tiếng Việt *</label>
+                <input type="text" required value={vForm.meaning} onChange={(e) => setVForm({ ...vForm, meaning: e.target.value })} placeholder="trì hoãn" className={INPUT_CLS} />
+              </div>
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-xs font-semibold text-slate-600">
+                    Phiên âm IPA (Anh–Mỹ · Cambridge)
+                  </label>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={!vForm.word.trim()}
+                      onClick={() => speakEnglish(vForm.word.trim(), 'en-US', 0.92)}
+                      title="Nghe phát âm Anh–Mỹ"
+                      aria-label="Nghe phát âm Anh–Mỹ"
+                      className="rounded-md p-0.5 text-[#196eef] hover:bg-[#eef6ff] disabled:opacity-40 transition-colors"
+                    >
+                      <Volume2 className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!vForm.word.trim() || ipaStatus === 'loading'}
+                      onClick={() => {
+                        ipaManuallyEditedRef.current = false;
+                        void fetchCambridgeIpa(vForm.word, vForm.pos, true);
+                      }}
+                      title="Tra lại phiên âm Anh–Mỹ kiểu Cambridge"
+                      aria-label="Tra lại phiên âm Anh–Mỹ kiểu Cambridge"
+                      className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-[#196eef] hover:bg-[#eef6ff] disabled:opacity-40 transition-colors"
+                    >
+                      {ipaStatus === 'loading' ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <RefreshCw className="h-3 w-3" />
+                      )}
+                      <span>Tra lại</span>
+                    </button>
+                  </div>
+                </div>
+                <input
+                  type="text"
+                  value={vForm.ipa}
+                  onChange={(e) => {
+                    ipaManuallyEditedRef.current = true;
+                    setVForm({ ...vForm, ipa: e.target.value });
+                  }}
+                  placeholder={ipaStatus === 'loading' ? 'Đang tra Cambridge US...' : 'Tự động điền khi gõ từ & từ loại'}
+                  className={INPUT_CLS}
+                />
+                {ipaStatus === 'loading' && (
+                  <p className="mt-1 text-xs text-[#196eef]">
+                    Đang tra phiên âm Anh–Mỹ kiểu Cambridge...
+                  </p>
+                )}
+                {ipaStatus === 'success' && ipaNote && (
+                  <p className="mt-1 text-xs text-emerald-700 leading-snug">{ipaNote}</p>
+                )}
+                {ipaStatus === 'error' && ipaError && (
+                  <p className="mt-1 text-xs text-rose-600 leading-snug">{ipaError}</p>
+                )}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className={LABEL_CLS}>Collocation</label>
+                <input type="text" value={vForm.collocation} onChange={(e) => setVForm({ ...vForm, collocation: e.target.value })} placeholder="postpone a meeting" className={INPUT_CLS} />
+              </div>
+              <div>
+                <label className={LABEL_CLS}>Synonym / Paraphrase</label>
+                <input type="text" value={vForm.synonym} onChange={(e) => setVForm({ ...vForm, synonym: e.target.value })} placeholder="put off, delay" className={INPUT_CLS} />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className={LABEL_CLS}>Word Family</label>
+                <input type="text" value={vForm.wordFamily} onChange={(e) => setVForm({ ...vForm, wordFamily: e.target.value })} placeholder="postponement (n)" className={INPUT_CLS} />
+              </div>
+              <div>
+                <label className={LABEL_CLS}>Trái nghĩa (Antonym)</label>
+                <input type="text" value={vForm.antonym} onChange={(e) => setVForm({ ...vForm, antonym: e.target.value })} placeholder="expedite" className={INPUT_CLS} />
+              </div>
+            </div>
+
+            <div>
+              <label className={LABEL_CLS}>Câu ví dụ</label>
+              <input type="text" value={vForm.example} onChange={(e) => setVForm({ ...vForm, example: e.target.value })} placeholder="We had to postpone the meeting until Friday." className={INPUT_CLS} />
+            </div>
+
+            <div>
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                <label className="text-xs font-semibold text-slate-600">Mẹo nhớ gốc từ (Mnemonic)</label>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowMnemonicGuide((s) => !s)}
+                    className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+                  >
+                    <HelpCircle className="h-3.5 w-3.5" />
+                    <span>{showMnemonicGuide ? 'Ẩn hướng dẫn' : 'Hướng dẫn'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!vForm.word.trim() || mnemonicStatus === 'loading'}
+                    onClick={() => {
+                      mnemonicManuallyEditedRef.current = false;
+                      void fetchMnemonic(vForm.word, vForm.pos, vForm.meaning, true, vForm.mnemonic);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold text-[#e86007] bg-[#fff4eb] hover:bg-[#ffe8d4] disabled:opacity-40 transition-colors"
+                  >
+                    {mnemonicStatus === 'loading' ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      <RefreshCw className="h-3 w-3" />
+                    )}
+                    <span>{vForm.mnemonic.trim() ? 'Phân tích lại' : 'Tách gốc từ'}</span>
+                  </button>
+                </div>
+              </div>
+
+              <textarea
+                rows={2}
+                value={vForm.mnemonic}
+                onChange={(e) => {
+                  mnemonicManuallyEditedRef.current = true;
+                  setVForm({ ...vForm, mnemonic: e.target.value });
+                }}
+                placeholder={
+                  mnemonicStatus === 'loading'
+                    ? 'Đang phân tích tiền tố / gốc từ / hậu tố...'
+                    : 'vd: POST (sau) + PONE (đặt) → đặt ra sau = trì hoãn'
+                }
+                className={INPUT_CLS}
+              />
+
+              {(mnemonicStatus === 'loading' || (mnemonicStatus === 'error' && mnemonicError)) && (
+                <div className="mt-1 text-xs">
+                  {mnemonicStatus === 'loading' && (
+                    <span className="text-[#196eef]">Đang phân tích gốc từ...</span>
+                  )}
+                  {mnemonicStatus === 'error' && mnemonicError && (
+                    <span className="text-amber-700">{mnemonicError}</span>
+                  )}
+                </div>
+              )}
+
+              {showMnemonicGuide && (
+                <div className="mt-3 rounded-xl border border-[#196eef]/16 bg-[#f5faff] p-3.5 space-y-2.5 animate-pop-in">
+                  <p className="text-xs font-bold text-[#1155c7]">
+                    Cách ghi nhớ từ vựng TOEIC bằng gốc từ (Tiền tố · Gốc · Hậu tố)
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {ROOT_TIPS.map((tip) => (
+                      <div
+                        key={tip.title}
+                        className="rounded-lg border border-slate-200/90 bg-white p-2.5 text-left"
+                      >
+                        <div className="text-xs font-semibold text-slate-900">{tip.title}</div>
+                        <p className="mt-0.5 text-[11px] leading-snug text-slate-600">{tip.formula}</p>
+                        <p className="mt-1 text-[11px] font-medium text-[#e86007] leading-snug">{tip.example}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="pt-3 flex justify-end gap-2.5">
+              <button type="button" onClick={onClose} className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                Hủy
+              </button>
+              <button type="submit" className="rounded-xl bg-[#196eef] px-5 py-2 text-sm font-semibold text-white hover:bg-[#1155c7]">
+                {editingVocab?.id ? 'Lưu thay đổi' : 'Lưu vào Kho & Flashcard'}
+              </button>
+            </div>
+          </form>
+        )}
+
+        {/* GRAMMAR FORM */}
+        {kind === 'grammar' && (
+          <form
+            className="mt-5 space-y-3.5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              onSaveGrammar({ ...gForm, quiz: editingGrammar?.quiz }, editingGrammar?.id);
+              onClose();
+            }}
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className={LABEL_CLS}>Nhóm ngữ pháp (12 nhóm)</label>
+                <select value={gForm.topic} onChange={(e) => setGForm({ ...gForm, topic: e.target.value })} className={INPUT_CLS}>
+                  {GRAMMAR_TOPICS.map((t) => <option key={t.name} value={t.name}>{t.name} ({t.vi})</option>)}
+                </select>
+              </div>
+              <div>
+                <label className={LABEL_CLS}>Mục tiêu số câu luyện</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={50}
+                  value={gForm.practiceTarget}
+                  onChange={(e) => setGForm({ ...gForm, practiceTarget: Math.max(1, Number(e.target.value) || 5) })}
+                  className={INPUT_CLS}
+                />
+              </div>
+            </div>
+            <div>
+              <label className={LABEL_CLS}>Tiêu đề chủ điểm *</label>
+              <input type="text" required value={gForm.title} onChange={(e) => setGForm({ ...gForm, title: e.target.value })} placeholder="Cấu trúc Adv + Adj + N" className={INPUT_CLS} />
+            </div>
+            <div>
+              <label className={LABEL_CLS}>Công thức / Kiến thức cốt lõi *</label>
+              <textarea rows={2} required value={gForm.knowledge} onChange={(e) => setGForm({ ...gForm, knowledge: e.target.value })} className={INPUT_CLS} />
+            </div>
+            <div>
+              <label className={LABEL_CLS}>Lỗi sai thường gặp</label>
+              <input type="text" value={gForm.commonMistake} onChange={(e) => setGForm({ ...gForm, commonMistake: e.target.value })} className={INPUT_CLS} />
+            </div>
+            <div>
+              <label className={LABEL_CLS}>Ví dụ minh họa</label>
+              <input type="text" value={gForm.example} onChange={(e) => setGForm({ ...gForm, example: e.target.value })} className={INPUT_CLS} />
+            </div>
+            <div className="pt-3 flex justify-end gap-2.5">
+              <button type="button" onClick={onClose} className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                Hủy
+              </button>
+              <button type="submit" className="rounded-xl bg-[#196eef] px-5 py-2 text-sm font-semibold text-white hover:bg-[#1155c7]">
+                {editingGrammar?.id ? 'Lưu thay đổi' : 'Lưu chủ điểm'}
+              </button>
+            </div>
+          </form>
+        )}
+
+        {/* PRACTICE STATS FORM */}
+        {kind === 'practice' && (
+          <form
+            className="mt-5 space-y-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              onSavePracticeStats(pStats);
+              onClose();
+            }}
+          >
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Nhập tổng số câu bạn đã luyện ở mỗi Part để Dashboard tính chính xác tỷ lệ % (hệ thống tự cộng thêm các lỗi bạn đã ghi trong Sổ lỗi).
+            </p>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 text-xs text-slate-500">
+                    <th className="py-2 pr-3">Part</th>
+                    <th className="py-2 px-3">Tổng câu đã luyện</th>
+                    <th className="py-2 pl-3">Câu sai lịch sử (chưa ghi sổ)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200/70">
+                  {pStats.map((row, idx) => (
+                    <tr key={row.part}>
+                      <td className="py-2 pr-3 font-semibold text-slate-800">{row.part}</td>
+                      <td className="py-2 px-3">
+                        <input
+                          type="number"
+                          min={0}
+                          value={row.practiced}
+                          onChange={(e) => {
+                            const copy = [...pStats];
+                            copy[idx] = { ...row, practiced: Math.max(0, Number(e.target.value) || 0) };
+                            setPStats(copy);
+                          }}
+                          className={`${INPUT_CLS} tabular-nums`}
+                        />
+                      </td>
+                      <td className="py-2 pl-3">
+                        <input
+                          type="number"
+                          min={0}
+                          value={row.baselineWrong}
+                          onChange={(e) => {
+                            const copy = [...pStats];
+                            copy[idx] = { ...row, baselineWrong: Math.max(0, Number(e.target.value) || 0) };
+                            setPStats(copy);
+                          }}
+                          className={`${INPUT_CLS} tabular-nums`}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="pt-2 flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const fullTest: Record<ToeicPart, number> = {
+                    'Part 1': 6,
+                    'Part 2': 25,
+                    'Part 3': 39,
+                    'Part 4': 30,
+                    'Part 5': 30,
+                    'Part 6': 16,
+                    'Part 7': 54,
+                  };
+                  setPStats((prev) => prev.map((s) => ({ ...s, practiced: s.practiced + fullTest[s.part] })));
+                }}
+                className="rounded-xl border border-[#196eef]/30 bg-[#eef6ff] px-3.5 py-2 text-xs font-semibold text-[#1155c7] hover:bg-[#d9ebff]"
+              >
+                + Cộng thêm 1 Full Test (200 câu)
+              </button>
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={onClose} className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                  Hủy
+                </button>
+                <button type="submit" className="rounded-xl bg-[#196eef] px-5 py-2 text-sm font-semibold text-white hover:bg-[#1155c7]">
+                  Lưu số liệu
+                </button>
+              </div>
+            </div>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+};
