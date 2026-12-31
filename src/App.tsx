@@ -5,6 +5,7 @@ import {
   BookOpen,
   CalendarCheck2,
   Download,
+  FileDown,
   FileSpreadsheet,
   Headphones,
   HelpCircle,
@@ -48,7 +49,8 @@ import {
   isVocabDue,
   type SrsQuality,
 } from './utils/srs';
-import { exportErrorsCsv, exportJsonBackup, exportVocabCsv } from './utils/export';
+import { exportJsonBackup } from './utils/export';
+import { exportErrorsPdf, exportVocabPdf } from './utils/pdfExport';
 import { PixelFishCanvas } from './components/PixelFishCanvas';
 import { TopFishBannerCanvas } from './components/TopFishBannerCanvas';
 import { PixelFishMascot } from './components/PixelFishMascot';
@@ -195,6 +197,7 @@ export function App() {
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const [exportingPdf, setExportingPdf] = useState<'errors' | 'vocab' | null>(null);
 
   // Persist to localStorage
   useEffect(() => {
@@ -878,10 +881,6 @@ export function App() {
     });
   };
 
-  const dailyPct = Math.min(
-    100,
-    Math.round((state.profile.todayReviewed / Math.max(1, state.profile.dailyGoal)) * 100)
-  );
   const activeNavMeta = NAV_ITEMS.find((n) => n.id === activeTab)!;
 
   const sidebarContent = (
@@ -894,11 +893,11 @@ export function App() {
           className="flex items-center gap-2.5 text-left"
         >
           <PixelFishMascot size={38} />
-          <span className="flex flex-col pt-1">
-            <span className="font-borel text-[18px] leading-snug pt-1.5 text-[#196eef] whitespace-nowrap">
+          <span className="flex flex-col">
+            <span className="font-borel text-[18px] leading-tight text-[#196eef] whitespace-nowrap">
               Flow &amp; Grow
             </span>
-            <span className="text-[11px] font-bold tracking-[0.14em] uppercase text-[#e86007] -mt-1">
+            <span className="text-[11px] font-bold tracking-[0.14em] uppercase text-[#e86007]">
               Error Log
             </span>
           </span>
@@ -938,7 +937,7 @@ export function App() {
               className={`w-full flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors whitespace-nowrap ${
                 isActive
                   ? 'bg-[#196eef] text-white'
-                  : 'text-slate-700 hover:bg-[#eef6ff] hover:text-[#1155c7]'
+                  : 'text-slate-800 hover:bg-white/75 hover:text-[#1155c7]'
               }`}
             >
               <span className="flex items-center gap-2.5 min-w-0">
@@ -964,25 +963,9 @@ export function App() {
         })}
       </nav>
 
-      {/* Daily Progress & Utilities */}
-      <div className="p-4 mt-2 border-t border-slate-200/80 space-y-3.5">
-        <div>
-          <div className="flex items-center justify-between text-xs font-medium text-slate-600 tabular-nums">
-            <span>Chuỗi {state.profile.streakDays} ngày</span>
-            <span>
-              {state.profile.todayReviewed}/{state.profile.dailyGoal} lượt
-            </span>
-          </div>
-          <div className="mt-1.5 h-2 w-full rounded-full bg-[#FEF08A]/70 overflow-hidden">
-            <div
-              className="h-full rounded-full bg-[#2EAD7B] transition-all duration-300"
-              style={{ width: `${dailyPct}%` }}
-            />
-          </div>
-          <div className="mt-1 text-xs text-slate-500 tabular-nums">{state.profile.totalXp} XP tích lũy</div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200/70">
+      {/* Utilities */}
+      <div className="p-4 mt-2 border-t border-[#196eef]/15 space-y-3">
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={() => setFishPaused((p) => !p)}
@@ -994,25 +977,43 @@ export function App() {
           </button>
           <button
             type="button"
-            onClick={() => {
-              exportErrorsCsv(state);
-              showToast('Đã xuất file CSV Sổ lỗi (mở được bằng Excel/Sheets).');
+            disabled={exportingPdf !== null}
+            onClick={async () => {
+              setExportingPdf('errors');
+              showToast('Đang tạo PDF Sổ lỗi...', 'info');
+              try {
+                await exportErrorsPdf(state);
+                showToast('Đã tải xuống PDF Sổ lỗi!');
+              } catch {
+                showToast('Không thể tạo file PDF Sổ lỗi. Thử lại nhé!', 'info');
+              } finally {
+                setExportingPdf(null);
+              }
             }}
-            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 hover:bg-[#eef6ff] hover:text-[#1155c7] transition-colors"
+            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 hover:bg-[#eef6ff] hover:text-[#1155c7] disabled:opacity-50 transition-colors"
           >
-            <Download className="h-3 w-3" />
-            <span>CSV Lỗi</span>
+            <FileDown className="h-3 w-3" />
+            <span>{exportingPdf === 'errors' ? 'Đang xuất...' : 'PDF Lỗi'}</span>
           </button>
           <button
             type="button"
-            onClick={() => {
-              exportVocabCsv(state);
-              showToast('Đã xuất file CSV Kho từ vựng.');
+            disabled={exportingPdf !== null}
+            onClick={async () => {
+              setExportingPdf('vocab');
+              showToast('Đang tạo PDF Kho từ vựng...', 'info');
+              try {
+                await exportVocabPdf(state);
+                showToast('Đã tải xuống PDF Kho từ vựng!');
+              } catch {
+                showToast('Không thể tạo file PDF Kho từ vựng. Thử lại nhé!', 'info');
+              } finally {
+                setExportingPdf(null);
+              }
             }}
-            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 hover:bg-[#eef6ff] hover:text-[#1155c7] transition-colors"
+            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 hover:bg-[#eef6ff] hover:text-[#1155c7] disabled:opacity-50 transition-colors"
           >
-            <Download className="h-3 w-3" />
-            <span>CSV Từ</span>
+            <FileDown className="h-3 w-3" />
+            <span>{exportingPdf === 'vocab' ? 'Đang xuất...' : 'PDF Từ'}</span>
           </button>
           <button
             type="button"

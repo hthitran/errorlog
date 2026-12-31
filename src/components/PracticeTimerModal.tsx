@@ -132,7 +132,7 @@ export const PracticeTimerModal: React.FC<PracticeTimerModalProps> = ({
       <div className="fixed top-4 left-4 right-4 z-20 flex items-center justify-between gap-3 pointer-events-none">
         <div className="pointer-events-auto inline-flex items-center gap-2">
           <PixelFishMascot size={32} mood={finished ? 'cheer' : 'idle'} />
-          <span className="font-borel text-xl text-[#0b3f96] leading-none pt-1 [text-shadow:0_2px_0_rgba(255,255,255,0.85)]">
+          <span className="font-borel-icon text-xl text-[#0b3f96] [text-shadow:0_2px_0_rgba(255,255,255,0.85)]">
             Focus Mode
           </span>
         </div>

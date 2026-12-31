@@ -17,6 +17,7 @@ import {
 } from '../utils/srs';
 import { playSoftSound, speakEnglish } from '../utils/speech';
 import { PixelFishMascot } from './PixelFishMascot';
+import { SeaCreatureSticker } from './SeaCreatureSticker';
 
 export type FlashcardMode = 'flashcard' | 'cloze' | 'match' | 'audio';
 
@@ -352,7 +353,11 @@ export const FlashcardView: React.FC<FlashcardViewProps> = ({
   return (
     <div className="space-y-5 animate-view-enter">
       {/* Header & Mode Switcher */}
-      <section className="glass-panel rounded-2xl p-5">
+      <section className="glass-panel relative rounded-2xl border-2 border-[#d8cbff] p-5">
+        <div className="hidden sm:flex items-end gap-1 absolute -top-4 right-6 z-20 pointer-events-none">
+          <SeaCreatureSticker kind="jellyLav" size={26} float />
+          <SeaCreatureSticker kind="shell" size={18} />
+        </div>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h1 className="font-borel text-2xl sm:text-[26px] text-[#1155c7]">06. Flashcards</h1>

@@ -18,6 +18,7 @@ import {
   STATUS_META,
 } from '../data/constants';
 import { formatShortDate } from '../utils/srs';
+import { SeaCreatureSticker } from './SeaCreatureSticker';
 
 interface ReadingLogViewProps {
   errors: ReadingError[];
@@ -81,7 +82,11 @@ export const ReadingLogView: React.FC<ReadingLogViewProps> = ({
   return (
     <div className="space-y-5 animate-view-enter">
       {/* Header & Filters */}
-      <section className="glass-panel rounded-2xl p-5">
+      <section className="glass-panel relative rounded-2xl border-2 border-[#b8e8d4] p-5">
+        <div className="hidden sm:flex items-end gap-1 absolute -top-4 right-6 z-20 pointer-events-none">
+          <SeaCreatureSticker kind="turtle" size={26} float />
+          <SeaCreatureSticker kind="coralPink" size={22} />
+        </div>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="font-borel text-2xl sm:text-[26px] text-[#1155c7]">02. Reading</h1>

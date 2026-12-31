@@ -22,6 +22,7 @@ import { REVIEW_STAGE_INFO, STATUS_META } from '../data/constants';
 import { formatShortDate, getNextDueStage, getTodayStr } from '../utils/srs';
 import { speakEnglish } from '../utils/speech';
 import { PixelFishMascot } from './PixelFishMascot';
+import { SeaCreatureSticker } from './SeaCreatureSticker';
 
 interface ReviewTrackerViewProps {
   items: ReviewTrackerItem[];
@@ -221,7 +222,11 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
   return (
     <div className="space-y-5 animate-view-enter">
       {/* Header & 4-stage schedule overview */}
-      <section className="glass-panel rounded-2xl p-6">
+      <section className="glass-panel relative rounded-2xl border-2 border-[#fed7aa] p-6">
+        <div className="hidden sm:flex items-end gap-1 absolute -top-4 right-6 z-20 pointer-events-none">
+          <SeaCreatureSticker kind="clownfish" size={24} float />
+          <SeaCreatureSticker kind="starfishPink" size={18} />
+        </div>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h1 className="font-borel text-2xl sm:text-[26px] text-[#1155c7]">05. Theo dõi ôn tập</h1>

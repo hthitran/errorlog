@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import type { AnswerChoice, GrammarItem } from '../types/toeic';
 import { GRAMMAR_TOPICS } from '../data/constants';
+import { SeaCreatureSticker } from './SeaCreatureSticker';
 
 interface GrammarBankViewProps {
   items: GrammarItem[];
@@ -75,7 +76,11 @@ export const GrammarBankView: React.FC<GrammarBankViewProps> = ({
   return (
     <div className="space-y-5 animate-view-enter">
       {/* Header */}
-      <section className="glass-panel rounded-2xl p-5">
+      <section className="glass-panel relative rounded-2xl border-2 border-[#fde68a] p-5">
+        <div className="hidden sm:flex items-end gap-1 absolute -top-4 right-6 z-20 pointer-events-none">
+          <SeaCreatureSticker kind="yellowTang" size={24} flip float />
+          <SeaCreatureSticker kind="coralLav" size={22} />
+        </div>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="font-borel text-2xl sm:text-[26px] text-[#1155c7]">04. Kho ngữ pháp</h1>

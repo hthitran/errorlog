@@ -48,6 +48,7 @@ import {
 } from '../utils/scoreConversion';
 import { PixelFishMascot } from './PixelFishMascot';
 import { TopFishBannerCanvas } from './TopFishBannerCanvas';
+import { SeaCreatureSticker } from './SeaCreatureSticker';
 
 interface DashboardViewProps {
   state: AppState;
@@ -393,7 +394,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               mood={analytics.dueVocabCount === 0 && analytics.dueReviewsCount === 0 ? 'cheer' : 'idle'}
             />
             <div>
-              <h1 className="font-borel text-2xl sm:text-3xl text-[#1155c7] text-balance pt-1">
+              <h1 className="font-borel text-2xl sm:text-3xl text-[#1155c7] text-balance">
                 Chào bạn, cùng bơi qua mọi câu sai nhé!
               </h1>
               <p className="text-sm text-slate-700 mt-0.5 font-medium">
@@ -446,7 +447,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
       {/* Top KPI Row + Compact Cute Target Score Card */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        <section className="glass-panel rounded-2xl p-6 lg:col-span-8 flex items-center">
+        <section className="glass-panel relative rounded-2xl border-2 border-[#bcddff] p-6 lg:col-span-8 flex items-center">
+          <div className="hidden sm:flex items-end gap-1 absolute -top-4 right-6 z-20 pointer-events-none">
+            <SeaCreatureSticker kind="coralPink" size={24} />
+            <SeaCreatureSticker kind="starfishOrange" size={18} />
+          </div>
           <div className="w-full grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-0 sm:divide-x sm:divide-slate-200/80">
             <div className="sm:pr-5">
               <div className="flex items-center gap-2">
@@ -511,8 +516,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </section>
 
         {/* Compact Cute Target Score Card */}
-        <section className="rounded-2xl overflow-hidden border-2 border-[#BCA4FF] bg-[#fef9c3] shadow-[0_8px_28px_-12px_rgba(17,85,199,0.14)] lg:col-span-4 flex flex-col">
-          <div className="grid grid-cols-4 h-1.5 w-full shrink-0">
+        <section className="relative rounded-2xl border-2 border-[#BCA4FF] bg-[#fef9c3] shadow-[0_8px_28px_-12px_rgba(17,85,199,0.14)] lg:col-span-4 flex flex-col">
+          <div className="hidden sm:block absolute -top-4 right-5 z-20 pointer-events-none">
+            <SeaCreatureSticker kind="seahorse" size={26} float />
+          </div>
+          <div className="grid grid-cols-4 h-1.5 w-full shrink-0 rounded-t-[14px] overflow-hidden">
             <div className="bg-[#FEF08A]" />
             <div className="bg-[#F4A7D2]" />
             <div className="bg-[#BCA4FF]" />
@@ -673,14 +681,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </div>
 
       {/* Full Test Score Tracker & Chart */}
-      <section className="glass-panel rounded-2xl p-6">
+      <section className="glass-panel relative rounded-2xl border-2 border-[#d8cbff] p-6">
+        <div className="hidden sm:block absolute -top-4 right-8 z-20 pointer-events-none">
+          <SeaCreatureSticker kind="turtle" size={28} float />
+        </div>
+        <div className="hidden sm:block absolute -bottom-2.5 left-8 z-20 pointer-events-none">
+          <SeaCreatureSticker kind="coralLav" size={20} />
+        </div>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2.5">
               <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[#BCA4FF] text-[#2e1065] shrink-0">
                 <Award className="h-4.5 w-4.5" />
               </span>
-              <h2 className="font-borel text-xl sm:text-2xl text-[#4c1d95]">
+              <h2 className="font-borel-icon text-xl sm:text-2xl text-[#4c1d95]">
                 Full Test
               </h2>
             </div>
@@ -972,14 +986,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </section>
 
       {/* Practice Log Calendar */}
-      <section className="glass-panel rounded-2xl p-6">
+      <section className="glass-panel relative rounded-2xl border-2 border-[#b8e8d4] p-6">
+        <div className="hidden sm:flex items-end gap-1 absolute -top-4 right-8 z-20 pointer-events-none">
+          <SeaCreatureSticker kind="coralOrange" size={24} />
+          <SeaCreatureSticker kind="shell" size={18} />
+        </div>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
               <CalendarDays className="h-5 w-5 text-[#196eef]" />
-              <h2 className="font-borel text-xl sm:text-2xl text-[#1155c7]">Practice Log</h2>
+              <h2 className="font-borel-icon text-xl sm:text-2xl text-[#1155c7]">Practice Log</h2>
             </div>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-500 mt-1">
               Bấm vào từng ngày để xem bộ đề đã làm hoặc ghi nhanh số câu luyện tập.
             </p>
           </div>
@@ -1251,7 +1269,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       {/* Main Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         {/* Accuracy by Part */}
-        <section className="glass-panel rounded-2xl p-6 lg:col-span-7 flex flex-col">
+        <section className="glass-panel relative rounded-2xl border-2 border-[#bcddff] p-6 lg:col-span-7 flex flex-col">
+          <div className="hidden sm:block absolute -top-3 right-6 z-20 pointer-events-none">
+            <SeaCreatureSticker kind="starfishPink" size={22} />
+          </div>
           <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
             <div>
               <h2 className="font-borel text-xl text-slate-900">Tỷ lệ chính xác theo từng Part</h2>
@@ -1288,7 +1309,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </section>
 
         {/* Knowledge vs Skill + Listening vs Reading + Status Breakdown */}
-        <section className="glass-panel rounded-2xl p-6 lg:col-span-5 flex flex-col justify-between gap-6">
+        <section className="glass-panel relative rounded-2xl border-2 border-[#fed7aa] p-6 lg:col-span-5 flex flex-col justify-between gap-6">
+          <div className="hidden sm:block absolute -top-3.5 right-6 z-20 pointer-events-none">
+            <SeaCreatureSticker kind="yellowTang" size={24} flip float />
+          </div>
           <div>
             <h2 className="font-borel text-xl text-slate-900">Bản chất lỗi sai</h2>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -1344,7 +1368,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
       {/* Second Charts Row: Top 5 Frequent Errors + Weekly Progress */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        <section className="glass-panel rounded-2xl p-6 lg:col-span-5">
+        <section className="glass-panel relative rounded-2xl border-2 border-[#f8cbe4] p-6 lg:col-span-5">
+          <div className="hidden sm:block absolute -top-4 right-6 z-20 pointer-events-none">
+            <SeaCreatureSticker kind="jellyPink" size={28} float />
+          </div>
           <div className="flex items-baseline justify-between gap-2 mb-4">
             <div>
               <h2 className="font-borel text-xl text-slate-900">Top 5 lỗi thường gặp nhất</h2>
@@ -1384,7 +1411,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           )}
         </section>
 
-        <section className="glass-panel rounded-2xl p-6 lg:col-span-7 flex flex-col">
+        <section className="glass-panel relative rounded-2xl border-2 border-[#b8e8d4] p-6 lg:col-span-7 flex flex-col">
+          <div className="hidden sm:block absolute -bottom-2.5 right-6 z-20 pointer-events-none">
+            <SeaCreatureSticker kind="coralLav" size={22} />
+          </div>
           <div className="flex items-baseline justify-between gap-2 mb-4">
             <div>
               <h2 className="font-borel text-xl text-slate-900">Tiến độ khắc phục lỗi theo tuần</h2>
@@ -1418,7 +1448,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
       {/* Pattern Analysis + Personal Action Plan */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <section className="glass-panel rounded-2xl p-6 lg:col-span-6">
+        <section className="glass-panel relative rounded-2xl border-2 border-[#d8cbff] p-6 lg:col-span-6">
+          <div className="hidden sm:block absolute -top-4 right-6 z-20 pointer-events-none">
+            <SeaCreatureSticker kind="jellyLav" size={28} float />
+          </div>
           <h2 className="font-borel text-xl text-slate-900">Phân tích xu hướng lỗi tự động</h2>
           <p className="text-xs text-slate-500 mt-0.5 mb-4">
             Hệ thống tự phát hiện điểm yếu lặp lại từ nhật ký Listening và Reading của bạn
@@ -1467,7 +1500,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           )}
         </section>
 
-        <section className="glass-panel rounded-2xl p-6 lg:col-span-6">
+        <section className="glass-panel relative rounded-2xl border-2 border-[#fed7aa] p-6 lg:col-span-6">
+          <div className="hidden sm:block absolute -top-3.5 right-6 z-20 pointer-events-none">
+            <SeaCreatureSticker kind="clownfish" size={26} flip float />
+          </div>
           <h2 className="font-borel text-xl text-slate-900">Kế hoạch hành động cá nhân</h2>
           <p className="text-xs text-slate-500 mt-0.5 mb-4">
             Việc cần làm được tạo tự động từ dữ liệu lỗi + mục tiêu riêng của bạn
@@ -1538,7 +1574,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
       {/* Pivot Matrix: Part x Top 5 Error Categories */}
       {analytics.pivotColumns.length > 0 && (
-        <section className="glass-panel rounded-2xl p-6">
+        <section className="glass-panel relative rounded-2xl border-2 border-[#fde68a] p-6">
+          <div className="hidden sm:flex items-end gap-1 absolute -top-4 right-6 z-20 pointer-events-none">
+            <SeaCreatureSticker kind="coralYellow" size={24} />
+            <SeaCreatureSticker kind="starfishPink" size={18} />
+          </div>
           <h2 className="font-borel text-xl text-slate-900">Bảng thống kê theo phần và nguyên nhân</h2>
           <p className="text-xs text-slate-500 mt-0.5 mb-4">
             Nhìn nhanh nhóm lỗi nào đang tập trung nhiều nhất ở từng phần

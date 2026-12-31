@@ -10,6 +10,7 @@ import {
   SEVERITY_META,
   STATUS_META,
 } from '../data/constants';
+import { SeaCreatureSticker } from './SeaCreatureSticker';
 
 interface CategoriesViewProps {
   listeningErrors: ListeningError[];
@@ -35,7 +36,11 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
 
   return (
     <div className="space-y-6 animate-view-enter">
-      <section className="glass-panel rounded-2xl p-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <section className="glass-panel relative rounded-2xl border-2 border-[#f8cbe4] p-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="hidden sm:flex items-end gap-1 absolute -top-4 right-6 z-20 pointer-events-none">
+          <SeaCreatureSticker kind="coralOrange" size={24} />
+          <SeaCreatureSticker kind="starfishPink" size={18} />
+        </div>
         <div>
           <h1 className="font-borel text-2xl sm:text-[26px] text-[#1155c7]">07. Danh mục phân loại lỗi</h1>
           <p className="text-sm text-slate-600 mt-0.5">

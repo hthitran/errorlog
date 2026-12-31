@@ -17,6 +17,7 @@ import type { ParaphraseItem, ToeicPart, VocabItem, VocabMastery } from '../type
 import { ALL_PARTS } from '../data/constants';
 import { formatShortDate, getTodayStr, getVocabMastery, isVocabDue } from '../utils/srs';
 import { speakEnglish } from '../utils/speech';
+import { SeaCreatureSticker } from './SeaCreatureSticker';
 
 const PAGE_SIZE = 50;
 
@@ -150,7 +151,11 @@ export const VocabBankView: React.FC<VocabBankViewProps> = ({
   return (
     <div className="space-y-5 animate-view-enter">
       {/* Header & Sub-tab switcher */}
-      <section className="glass-panel rounded-2xl p-5">
+      <section className="glass-panel relative rounded-2xl border-2 border-[#d8cbff] p-5">
+        <div className="hidden sm:flex items-end gap-1 absolute -top-4 right-6 z-20 pointer-events-none">
+          <SeaCreatureSticker kind="seahorse" size={26} float />
+          <SeaCreatureSticker kind="starfishOrange" size={18} />
+        </div>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h1 className="font-borel text-2xl sm:text-[26px] text-[#1155c7]">03. Kho từ vựng</h1>
