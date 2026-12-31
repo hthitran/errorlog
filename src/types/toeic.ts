@@ -44,6 +44,7 @@ export interface ListeningError {
   solution: string;
   reviewStatus: ReviewStatus;
   severity: ErrorSeverity;
+  practiceLogId?: string;
 }
 
 export interface ReadingError {
@@ -67,6 +68,7 @@ export interface ReadingError {
   solution: string;
   reviewStatus: ReviewStatus;
   severity: ErrorSeverity;
+  practiceLogId?: string;
 }
 
 export interface SrsState {

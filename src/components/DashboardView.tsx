@@ -37,8 +37,14 @@ import {
   Trash2,
   TrendingUp,
 } from 'lucide-react';
-import type { AppState, NavTab, PracticeLogEntry } from '../types/toeic';
-import { computeDashboardAnalytics, formatPracticePartsLabel } from '../utils/analytics';
+import type { AppState, NavTab, PracticeLogEntry, ToeicPart } from '../types/toeic';
+import {
+  computeDashboardAnalytics,
+  formatPracticePartsLabel,
+  getErrorsLinkedToPracticeLog,
+  resolvePracticeTargetParts,
+} from '../utils/analytics';
+import { TOEIC_PART_QUESTION_RANGES } from '../data/constants';
 import { getTodayStr } from '../utils/srs';
 import {
   calculateFullTestScore,
@@ -55,6 +61,7 @@ interface DashboardViewProps {
   fishPaused?: boolean;
   onNavigate: (tab: NavTab) => void;
   onOpenPracticeModal: (date?: string) => void;
+  onLogErrorFromPractice: (log: PracticeLogEntry, part: ToeicPart) => void;
   onOpenTimer?: () => void;
   onDeletePracticeLog: (id: string) => void;
   onUpdateTargetScore: (targetScore: number, targetListening?: number) => void;
@@ -91,6 +98,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   fishPaused = false,
   onNavigate,
   onOpenPracticeModal,
+  onLogErrorFromPractice,
   onOpenTimer,
   onDeletePracticeLog,
   onUpdateTargetScore,
@@ -1210,44 +1218,106 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   </p>
                 </div>
               ) : (
-                <div className="divide-y divide-slate-200/80 max-h-[310px] overflow-y-auto pr-1">
-                  {selectedDayLogs.map((log) => (
-                    <div key={log.id} className="py-3 flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-                          <span className="text-sm font-semibold text-slate-900">{log.testSet}</span>
-                          {log.testNo && (
-                            <span className="text-xs font-medium text-slate-500">· {log.testNo}</span>
-                          )}
-                        </div>
-                        <div className="mt-0.5 text-xs text-slate-600 tabular-nums">
-                          {formatPracticePartsLabel(log)} ·{' '}
-                          <strong className="font-semibold text-[#196eef]">
-                            {log.questionsPracticed} câu
-                          </strong>
-                          {log.wrongCount > 0 && (
-                            <span className="text-[#e86007]"> · {log.wrongCount} sai</span>
-                          )}
-                          {log.durationMinutes && log.durationMinutes > 0 && (
-                            <span className="text-[#197a54] font-medium">
-                              {' '}· {log.durationMinutes}p (~{Math.round((log.durationMinutes * 60) / Math.max(1, log.questionsPracticed))}s/câu)
-                            </span>
-                          )}
-                        </div>
-                        {log.notes && (
-                          <p className="mt-1 text-xs text-slate-500 leading-snug">{log.notes}</p>
-                        )}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => onDeletePracticeLog(log.id)}
-                        aria-label={`Xóa buổi luyện ${log.testSet}`}
-                        className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition-colors shrink-0"
+                <div className="divide-y divide-slate-200/80 max-h-[340px] overflow-y-auto pr-1">
+                  {selectedDayLogs.map((log) => {
+                    const sessionParts = resolvePracticeTargetParts(log.part, log.selectedParts);
+                    const linked = getErrorsLinkedToPracticeLog(
+                      log,
+                      state.listeningErrors,
+                      state.readingErrors
+                    );
+                    return (
+                      <div
+                        key={log.id}
+                        onClick={() => onLogErrorFromPractice(log, sessionParts[0])}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            onLogErrorFromPractice(log, sessionParts[0]);
+                          }
+                        }}
+                        className="py-3 px-2 -mx-2 rounded-xl cursor-pointer hover:bg-[#eef6ff]/70 transition-colors"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  ))}
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                              <span className="text-sm font-semibold text-slate-900">{log.testSet}</span>
+                              {log.testNo && (
+                                <span className="text-xs font-medium text-slate-500">· {log.testNo}</span>
+                              )}
+                            </div>
+                            <div className="mt-0.5 text-xs text-slate-600 tabular-nums">
+                              {formatPracticePartsLabel(log)} ·{' '}
+                              <strong className="font-semibold text-[#196eef]">
+                                {log.questionsPracticed} câu
+                              </strong>
+                              {log.wrongCount > 0 && (
+                                <span className="text-[#e86007]"> · {log.wrongCount} sai</span>
+                              )}
+                              {log.durationMinutes && log.durationMinutes > 0 && (
+                                <span className="text-[#197a54] font-medium">
+                                  {' '}· {log.durationMinutes}p (~{Math.round((log.durationMinutes * 60) / Math.max(1, log.questionsPracticed))}s/câu)
+                                </span>
+                              )}
+                            </div>
+                            {log.notes && (
+                              <p className="mt-1 text-xs text-slate-500 leading-snug">{log.notes}</p>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onDeletePracticeLog(log.id);
+                            }}
+                            aria-label={`Xóa buổi luyện ${log.testSet}`}
+                            className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition-colors shrink-0"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+
+                        <div
+                          className="mt-2 flex flex-wrap items-center gap-1.5"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <span
+                            className={`text-[11px] font-semibold tabular-nums mr-0.5 ${
+                              log.wrongCount > 0 && linked.total >= log.wrongCount
+                                ? 'text-emerald-700'
+                                : 'text-slate-500'
+                            }`}
+                          >
+                            {log.wrongCount > 0
+                              ? `Đã ghi ${linked.total}/${log.wrongCount} lỗi`
+                              : linked.total > 0
+                              ? `Đã ghi ${linked.total} lỗi`
+                              : 'Ghi lỗi:'}
+                          </span>
+                          {sessionParts.map((p) => {
+                            const rng = TOEIC_PART_QUESTION_RANGES[p];
+                            const partErrCount = linked.byPart[p] || 0;
+                            return (
+                              <button
+                                key={p}
+                                type="button"
+                                onClick={() => onLogErrorFromPractice(log, p)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-[#196eef]/25 bg-white px-2 py-0.5 text-[11px] font-semibold text-[#1155c7] hover:border-[#196eef] hover:bg-[#196eef] hover:text-white transition-colors tabular-nums"
+                              >
+                                <Plus className="h-3 w-3" />
+                                <span>
+                                  {p.replace('Part ', 'P')} ({rng.start}–{rng.end})
+                                  {partErrCount > 0 ? ` · ${partErrCount}` : ''}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>

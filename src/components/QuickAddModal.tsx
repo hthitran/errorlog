@@ -27,6 +27,7 @@ import {
   READING_ERROR_GROUPS,
   READING_PART_QUESTION_TYPES,
   READING_PARTS,
+  TOEIC_PART_QUESTION_RANGES,
   TOEIC_PART_WEIGHTS,
   TOEIC_TEST_SETS,
 } from '../data/constants';
@@ -35,7 +36,11 @@ import { speakEnglish } from '../utils/speech';
 import { lookupFreeCambridgeUsIpa } from '../utils/freeIpa';
 import { lookupFreeRootMnemonic } from '../utils/freeMnemonic';
 import { calculateFullTestScore } from '../utils/scoreConversion';
-import { formatPracticePartsLabel, resolvePracticeTargetParts } from '../utils/analytics';
+import {
+  formatPracticePartsLabel,
+  getPartForQuestionNumber,
+  resolvePracticeTargetParts,
+} from '../utils/analytics';
 import { RECOMMENDED_MINUTES_BY_SCOPE } from './PracticeTimerModal';
 
 const POS_OPTIONS = [
@@ -76,6 +81,16 @@ const ROOT_TIPS: { title: string; formula: string; example: string }[] = [
 
 export type ModalKind = 'listening' | 'reading' | 'vocab' | 'grammar' | 'practice' | 'score';
 
+export interface ErrorPrefillContext {
+  practiceLogId: string;
+  date: string;
+  source: string;
+  parts: ToeicPart[];
+  targetPart: ToeicPart;
+  wrongCount: number;
+  loggedCount: number;
+}
+
 export interface QuickAddModalProps {
   open: boolean;
   kind: ModalKind;
@@ -84,6 +99,7 @@ export interface QuickAddModalProps {
   editingReading?: ReadingError | null;
   editingVocab?: VocabItem | null;
   editingGrammar?: GrammarItem | null;
+  errorPrefill?: ErrorPrefillContext | null;
   partStats: PartPracticeStats[];
   practiceLogs?: PracticeLogEntry[];
   practiceInitialDate?: string;
@@ -112,6 +128,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
   editingReading,
   editingVocab,
   editingGrammar,
+  errorPrefill,
   partStats,
   practiceLogs = [],
   practiceInitialDate,
@@ -145,6 +162,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
     solution: '',
     reviewStatus: 'Unresolved' as ReviewStatus,
     severity: 'Moderate' as ErrorSeverity,
+    practiceLogId: undefined as string | undefined,
   });
 
   // Reading form
@@ -171,6 +189,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
     solution: '',
     reviewStatus: 'Unresolved' as ReviewStatus,
     severity: 'Moderate' as ErrorSeverity,
+    practiceLogId: undefined as string | undefined,
   });
 
   // Vocab form
@@ -248,14 +267,19 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
     if (editingListening) {
       const { id: _id, ...rest } = editingListening;
       void _id;
-      setLForm(rest);
+      setLForm({ ...rest, practiceLogId: rest.practiceLogId });
     } else {
+      const prefillLPart: ListeningPart =
+        errorPrefill && LISTENING_PARTS.includes(errorPrefill.targetPart as ListeningPart)
+          ? (errorPrefill.targetPart as ListeningPart)
+          : errorPrefill?.parts.find((p): p is ListeningPart => LISTENING_PARTS.includes(p as ListeningPart)) ||
+            'Part 3';
       setLForm({
-        date: getTodayStr(),
-        source: 'ETS 2024 Test 04',
-        part: 'Part 3',
+        date: errorPrefill?.date || getTodayStr(),
+        source: errorPrefill?.source || 'ETS 2024 Test 04',
+        part: prefillLPart,
         questionNo: '',
-        questionType: 'Detail',
+        questionType: LISTENING_PART_QUESTION_TYPES[prefillLPart][0],
         questionPrompt: '',
         transcript: '',
         myAnswer: 'A',
@@ -268,6 +292,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
         solution: '',
         reviewStatus: 'Unresolved',
         severity: 'Moderate',
+        practiceLogId: errorPrefill?.practiceLogId,
       });
     }
 
@@ -295,14 +320,20 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
         solution: editingReading.solution,
         reviewStatus: editingReading.reviewStatus,
         severity: editingReading.severity,
+        practiceLogId: editingReading.practiceLogId,
       });
     } else {
+      const prefillRPart: ReadingPart =
+        errorPrefill && READING_PARTS.includes(errorPrefill.targetPart as ReadingPart)
+          ? (errorPrefill.targetPart as ReadingPart)
+          : errorPrefill?.parts.find((p): p is ReadingPart => READING_PARTS.includes(p as ReadingPart)) ||
+            'Part 5';
       setRForm({
-        date: getTodayStr(),
-        source: 'ETS 2024 Test 04',
-        part: 'Part 5',
+        date: errorPrefill?.date || getTodayStr(),
+        source: errorPrefill?.source || 'ETS 2024 Test 04',
+        part: prefillRPart,
         questionNo: '',
-        questionType: 'Word Form',
+        questionType: READING_PART_QUESTION_TYPES[prefillRPart][0],
         question: '',
         optA: '',
         optB: '',
@@ -320,6 +351,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
         solution: '',
         reviewStatus: 'Unresolved',
         severity: 'Moderate',
+        practiceLogId: errorPrefill?.practiceLogId,
       });
     }
 
@@ -662,6 +694,59 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
               onClose();
             }}
           >
+            {!isEditing && errorPrefill && (
+              <div className="rounded-xl border border-[#bcddff] bg-[#eef6ff] p-3 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="font-semibold text-[#1155c7]">
+                    Ghi lỗi từ buổi luyện: {errorPrefill.source}
+                  </span>
+                  <span className="font-semibold text-[#e86007] tabular-nums">
+                    {errorPrefill.wrongCount > 0
+                      ? `Đã ghi ${errorPrefill.loggedCount}/${errorPrefill.wrongCount} câu sai`
+                      : `Đã ghi ${errorPrefill.loggedCount} lỗi`}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {errorPrefill.parts.map((p) => {
+                    const rng = TOEIC_PART_QUESTION_RANGES[p];
+                    const isListeningP = LISTENING_PARTS.includes(p as ListeningPart);
+                    const active = lForm.part === p;
+                    return (
+                      <button
+                        key={p}
+                        type="button"
+                        onClick={() => {
+                          if (isListeningP) {
+                            const lp = p as ListeningPart;
+                            setLForm((prev) => ({
+                              ...prev,
+                              part: lp,
+                              questionType: LISTENING_PART_QUESTION_TYPES[lp][0],
+                            }));
+                          } else {
+                            const rp = p as ReadingPart;
+                            setRForm((prev) => ({
+                              ...prev,
+                              part: rp,
+                              questionType: READING_PART_QUESTION_TYPES[rp][0],
+                            }));
+                            onChangeKind('reading');
+                          }
+                        }}
+                        className={`rounded-lg border px-2 py-1 text-[11px] font-semibold transition-colors tabular-nums ${
+                          active
+                            ? 'border-[#196eef] bg-[#196eef] text-white'
+                            : 'border-[#bcddff] bg-white text-[#1155c7] hover:bg-[#dbeafe]'
+                        }`}
+                      >
+                        {p.replace('Part ', 'P')} ({rng.start}–{rng.end})
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div>
                 <label className={LABEL_CLS}>Ngày</label>
@@ -689,14 +774,62 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                   }}
                   className={INPUT_CLS}
                 >
-                  {LISTENING_PARTS.map((p) => (
-                    <option key={p} value={p}>{p}</option>
-                  ))}
+                  {LISTENING_PARTS.map((p) => {
+                    const rng = TOEIC_PART_QUESTION_RANGES[p];
+                    return (
+                      <option key={p} value={p}>{p} (câu {rng.start}–{rng.end})</option>
+                    );
+                  })}
                 </select>
               </div>
               <div>
-                <label className={LABEL_CLS}>Số câu</label>
-                <input type="text" required value={lForm.questionNo} onChange={(e) => setLForm({ ...lForm, questionNo: e.target.value })} placeholder="vd: 44" className={INPUT_CLS} />
+                <label className={LABEL_CLS}>
+                  Số câu ({TOEIC_PART_QUESTION_RANGES[lForm.part].start}–{TOEIC_PART_QUESTION_RANGES[lForm.part].end})
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={lForm.questionNo}
+                  onChange={(e) => setLForm({ ...lForm, questionNo: e.target.value })}
+                  placeholder={`vd: ${TOEIC_PART_QUESTION_RANGES[lForm.part].start}`}
+                  className={INPUT_CLS}
+                />
+                {(() => {
+                  const matched = getPartForQuestionNumber(lForm.questionNo);
+                  if (!matched || matched === lForm.part) return null;
+                  const rng = TOEIC_PART_QUESTION_RANGES[matched];
+                  const isL = LISTENING_PARTS.includes(matched as ListeningPart);
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (isL) {
+                          const lp = matched as ListeningPart;
+                          setLForm((prev) => ({
+                            ...prev,
+                            part: lp,
+                            questionType: LISTENING_PART_QUESTION_TYPES[lp][0],
+                          }));
+                        } else {
+                          const rp = matched as ReadingPart;
+                          setRForm((prev) => ({
+                            ...prev,
+                            date: lForm.date,
+                            source: lForm.source,
+                            part: rp,
+                            questionNo: lForm.questionNo,
+                            questionType: READING_PART_QUESTION_TYPES[rp][0],
+                            practiceLogId: lForm.practiceLogId,
+                          }));
+                          onChangeKind('reading');
+                        }
+                      }}
+                      className="mt-1 text-left text-[11px] font-semibold text-[#e86007] hover:underline"
+                    >
+                      Thuộc {matched} ({rng.start}–{rng.end}) — bấm để đổi Part
+                    </button>
+                  );
+                })()}
               </div>
             </div>
 
@@ -817,12 +950,66 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                   solution: rForm.solution,
                   reviewStatus: rForm.reviewStatus,
                   severity: rForm.severity,
+                  practiceLogId: rForm.practiceLogId,
                 },
                 editingReading?.id
               );
               onClose();
             }}
           >
+            {!isEditing && errorPrefill && (
+              <div className="rounded-xl border border-[#d8cbff] bg-[#f5f1ff] p-3 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="font-semibold text-[#4c1d95]">
+                    Ghi lỗi từ buổi luyện: {errorPrefill.source}
+                  </span>
+                  <span className="font-semibold text-[#e86007] tabular-nums">
+                    {errorPrefill.wrongCount > 0
+                      ? `Đã ghi ${errorPrefill.loggedCount}/${errorPrefill.wrongCount} câu sai`
+                      : `Đã ghi ${errorPrefill.loggedCount} lỗi`}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {errorPrefill.parts.map((p) => {
+                    const rng = TOEIC_PART_QUESTION_RANGES[p];
+                    const isListeningP = LISTENING_PARTS.includes(p as ListeningPart);
+                    const active = rForm.part === p;
+                    return (
+                      <button
+                        key={p}
+                        type="button"
+                        onClick={() => {
+                          if (isListeningP) {
+                            const lp = p as ListeningPart;
+                            setLForm((prev) => ({
+                              ...prev,
+                              part: lp,
+                              questionType: LISTENING_PART_QUESTION_TYPES[lp][0],
+                            }));
+                            onChangeKind('listening');
+                          } else {
+                            const rp = p as ReadingPart;
+                            setRForm((prev) => ({
+                              ...prev,
+                              part: rp,
+                              questionType: READING_PART_QUESTION_TYPES[rp][0],
+                            }));
+                          }
+                        }}
+                        className={`rounded-lg border px-2 py-1 text-[11px] font-semibold transition-colors tabular-nums ${
+                          active
+                            ? 'border-[#5b21b6] bg-[#5b21b6] text-white'
+                            : 'border-[#d8cbff] bg-white text-[#4c1d95] hover:bg-[#ede9fe]'
+                        }`}
+                      >
+                        {p.replace('Part ', 'P')} ({rng.start}–{rng.end})
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div>
                 <label className={LABEL_CLS}>Ngày</label>
@@ -850,12 +1037,62 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                   }}
                   className={INPUT_CLS}
                 >
-                  {READING_PARTS.map((p) => <option key={p} value={p}>{p}</option>)}
+                  {READING_PARTS.map((p) => {
+                    const rng = TOEIC_PART_QUESTION_RANGES[p];
+                    return (
+                      <option key={p} value={p}>{p} (câu {rng.start}–{rng.end})</option>
+                    );
+                  })}
                 </select>
               </div>
               <div>
-                <label className={LABEL_CLS}>Số câu</label>
-                <input type="text" required value={rForm.questionNo} onChange={(e) => setRForm({ ...rForm, questionNo: e.target.value })} placeholder="vd: 108" className={INPUT_CLS} />
+                <label className={LABEL_CLS}>
+                  Số câu ({TOEIC_PART_QUESTION_RANGES[rForm.part].start}–{TOEIC_PART_QUESTION_RANGES[rForm.part].end})
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={rForm.questionNo}
+                  onChange={(e) => setRForm({ ...rForm, questionNo: e.target.value })}
+                  placeholder={`vd: ${TOEIC_PART_QUESTION_RANGES[rForm.part].start}`}
+                  className={INPUT_CLS}
+                />
+                {(() => {
+                  const matched = getPartForQuestionNumber(rForm.questionNo);
+                  if (!matched || matched === rForm.part) return null;
+                  const rng = TOEIC_PART_QUESTION_RANGES[matched];
+                  const isL = LISTENING_PARTS.includes(matched as ListeningPart);
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (isL) {
+                          const lp = matched as ListeningPart;
+                          setLForm((prev) => ({
+                            ...prev,
+                            date: rForm.date,
+                            source: rForm.source,
+                            part: lp,
+                            questionNo: rForm.questionNo,
+                            questionType: LISTENING_PART_QUESTION_TYPES[lp][0],
+                            practiceLogId: rForm.practiceLogId,
+                          }));
+                          onChangeKind('listening');
+                        } else {
+                          const rp = matched as ReadingPart;
+                          setRForm((prev) => ({
+                            ...prev,
+                            part: rp,
+                            questionType: READING_PART_QUESTION_TYPES[rp][0],
+                          }));
+                        }
+                      }}
+                      className="mt-1 text-left text-[11px] font-semibold text-[#e86007] hover:underline"
+                    >
+                      Thuộc {matched} ({rng.start}–{rng.end}) — bấm để đổi Part
+                    </button>
+                  );
+                })()}
               </div>
             </div>
 

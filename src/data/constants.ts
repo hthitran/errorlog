@@ -46,6 +46,16 @@ export const TOEIC_PART_WEIGHTS: Record<ToeicPart, number> = {
   'Part 7': 54,
 };
 
+export const TOEIC_PART_QUESTION_RANGES: Record<ToeicPart, { start: number; end: number }> = {
+  'Part 1': { start: 1, end: 6 },
+  'Part 2': { start: 7, end: 31 },
+  'Part 3': { start: 32, end: 70 },
+  'Part 4': { start: 71, end: 100 },
+  'Part 5': { start: 101, end: 130 },
+  'Part 6': { start: 131, end: 146 },
+  'Part 7': { start: 147, end: 200 },
+};
+
 export const PRACTICE_SCOPE_OPTIONS: { value: PracticeScope; label: string; defaultQuestions: number }[] = [
   { value: 'Full Test (L&R)', label: 'Full Test (L&R)', defaultQuestions: 200 },
   { value: 'Listening (P1–P4)', label: 'Listening (P1–P4)', defaultQuestions: 100 },

@@ -1,15 +1,19 @@
 import type {
   ActionPlanTask,
   AppState,
+  ListeningError,
   NavTab,
   PartPracticeStats,
+  PracticeLogEntry,
   PracticeScope,
+  ReadingError,
   ToeicPart,
 } from '../types/toeic';
 import {
   ALL_PARTS,
   LISTENING_PARTS,
   READING_PARTS,
+  TOEIC_PART_QUESTION_RANGES,
   TOEIC_PART_WEIGHTS,
   isKnowledgeCategory,
 } from '../data/constants';
@@ -86,6 +90,63 @@ export function formatPracticePartsLabel(entry: {
   }
   if (parts.length === 1) return parts[0];
   return `Part ${parts.map((p) => p.replace('Part ', '')).join(', ')}`;
+}
+
+export function getPartForQuestionNumber(raw: string): ToeicPart | null {
+  const match = raw.trim().match(/\d+/);
+  if (!match) return null;
+  const num = Number(match[0]);
+  if (!Number.isFinite(num) || num < 1 || num > 200) return null;
+  for (const part of ALL_PARTS) {
+    const { start, end } = TOEIC_PART_QUESTION_RANGES[part];
+    if (num >= start && num <= end) return part;
+  }
+  return null;
+}
+
+export function getErrorsLinkedToPracticeLog(
+  log: PracticeLogEntry,
+  listeningErrors: ListeningError[],
+  readingErrors: ReadingError[]
+): { total: number; byPart: Record<ToeicPart, number> } {
+  const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
+  const targetSet = norm(log.testSet);
+  const targetNo = log.testNo ? norm(log.testNo) : '';
+
+  const isLinked = (err: { date: string; source: string; practiceLogId?: string }) => {
+    if (err.practiceLogId) return err.practiceLogId === log.id;
+    if (err.date !== log.date) return false;
+    const src = norm(err.source);
+    if (!targetSet || !src.includes(targetSet)) return false;
+    if (targetNo && !src.includes(targetNo)) return false;
+    return true;
+  };
+
+  const byPart: Record<ToeicPart, number> = {
+    'Part 1': 0,
+    'Part 2': 0,
+    'Part 3': 0,
+    'Part 4': 0,
+    'Part 5': 0,
+    'Part 6': 0,
+    'Part 7': 0,
+  };
+
+  let total = 0;
+  for (const e of listeningErrors) {
+    if (isLinked(e)) {
+      total++;
+      byPart[e.part] = (byPart[e.part] || 0) + 1;
+    }
+  }
+  for (const e of readingErrors) {
+    if (isLinked(e)) {
+      total++;
+      byPart[e.part] = (byPart[e.part] || 0) + 1;
+    }
+  }
+
+  return { total, byPart };
 }
 
 export function applyPracticeLogToPartStats(

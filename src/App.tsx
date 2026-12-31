@@ -36,8 +36,12 @@ import type {
   VocabItem,
 } from './types/toeic';
 import { createSeedState, stripLegacySampleData } from './data/seedData';
-import { LISTENING_CATEGORIES } from './data/constants';
-import { applyPracticeLogToPartStats } from './utils/analytics';
+import { LISTENING_CATEGORIES, LISTENING_PARTS } from './data/constants';
+import {
+  applyPracticeLogToPartStats,
+  getErrorsLinkedToPracticeLog,
+  resolvePracticeTargetParts,
+} from './utils/analytics';
 import { calculateFullTestScore } from './utils/scoreConversion';
 import {
   addDays,
@@ -64,7 +68,7 @@ import { ReviewTrackerView } from './components/ReviewTrackerView';
 import { FlashcardView, type FlashcardMode } from './components/FlashcardView';
 import { CategoriesView } from './components/CategoriesView';
 import { GuideView } from './components/GuideView';
-import { QuickAddModal, type ModalKind } from './components/QuickAddModal';
+import { QuickAddModal, type ErrorPrefillContext, type ModalKind } from './components/QuickAddModal';
 import {
   PracticeTimerModal,
   formatTimerClock,
@@ -174,6 +178,7 @@ export function App() {
   const [editingReading, setEditingReading] = useState<ReadingError | null>(null);
   const [editingVocab, setEditingVocab] = useState<VocabItem | null>(null);
   const [editingGrammar, setEditingGrammar] = useState<GrammarItem | null>(null);
+  const [errorPrefill, setErrorPrefill] = useState<ErrorPrefillContext | null>(null);
 
   // Practice Timer state (persists across tabs)
   const [timerOpen, setTimerOpen] = useState(false);
@@ -338,6 +343,7 @@ export function App() {
     setEditingReading(null);
     setEditingVocab(null);
     setEditingGrammar(null);
+    setErrorPrefill(null);
     setModalKind(kind);
     setModalOpen(true);
   };
@@ -354,6 +360,28 @@ export function App() {
     setPracticeInitialScope(undefined);
     setPracticeInitialDuration(undefined);
     openAddModal('score');
+  };
+
+  const handleLogErrorFromPractice = (log: PracticeLogEntry, part: ToeicPart) => {
+    const parts = resolvePracticeTargetParts(log.part, log.selectedParts);
+    const linked = getErrorsLinkedToPracticeLog(log, state.listeningErrors, state.readingErrors);
+    const source = log.testNo ? `${log.testSet} ${log.testNo}` : log.testSet;
+    setEditingListening(null);
+    setEditingReading(null);
+    setEditingVocab(null);
+    setEditingGrammar(null);
+    setErrorPrefill({
+      practiceLogId: log.id,
+      date: log.date,
+      source,
+      parts,
+      targetPart: part,
+      wrongCount: log.wrongCount,
+      loggedCount: linked.total,
+    });
+    const isListeningPart = LISTENING_PARTS.includes(part as (typeof LISTENING_PARTS)[number]);
+    setModalKind(isListeningPart ? 'listening' : 'reading');
+    setModalOpen(true);
   };
 
   // --- CRUD HANDLERS ---
@@ -1173,6 +1201,7 @@ export function App() {
                 fishPaused={fishPaused}
                 onNavigate={navigate}
                 onOpenPracticeModal={handleOpenPracticeModal}
+                onLogErrorFromPractice={handleLogErrorFromPractice}
                 onOpenTimer={() => setTimerOpen(true)}
                 onDeletePracticeLog={handleDeletePracticeLog}
                 onUpdateTargetScore={handleUpdateTargetScore}
@@ -1345,12 +1374,16 @@ export function App() {
         editingReading={editingReading}
         editingVocab={editingVocab}
         editingGrammar={editingGrammar}
+        errorPrefill={errorPrefill}
         partStats={state.partStats}
         practiceLogs={state.practiceLogs}
         practiceInitialDate={practiceInitialDate}
         practiceInitialScope={practiceInitialScope}
         practiceInitialDuration={practiceInitialDuration}
-        onClose={() => setModalOpen(false)}
+        onClose={() => {
+          setModalOpen(false);
+          setErrorPrefill(null);
+        }}
         onSaveListening={handleSaveListening}
         onSaveReading={handleSaveReading}
         onSaveVocab={(data, editId) => handleSaveVocab(data, editId || undefined)}
