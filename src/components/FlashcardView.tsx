@@ -355,7 +355,7 @@ export const FlashcardView: React.FC<FlashcardViewProps> = ({
       <section className="glass-panel rounded-2xl p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h1 className="font-borel text-2xl sm:text-[26px] text-[#1155c7]">06. Flashcards &amp; Luyện nhớ</h1>
+            <h1 className="font-borel text-2xl sm:text-[26px] text-[#1155c7]">06. Flashcards</h1>
             <p className="text-sm text-slate-600 mt-0.5 tabular-nums">
               Đến hạn: <strong className="text-[#e86007]">{stats.due.toLocaleString('vi-VN')}</strong> · Hay quên:{' '}
               <strong className="text-slate-900">{stats.hard.toLocaleString('vi-VN')}</strong> · Thành thạo:{' '}

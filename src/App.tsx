@@ -15,6 +15,7 @@ import {
   Plus,
   RotateCcw,
   Tags,
+  Timer,
   Upload,
   X,
 } from 'lucide-react';
@@ -27,6 +28,7 @@ import type {
   ParaphraseItem,
   PartPracticeStats,
   PracticeLogEntry,
+  PracticeScope,
   ReadingError,
   ReviewStageResult,
   ToeicPart,
@@ -48,6 +50,7 @@ import {
 } from './utils/srs';
 import { exportErrorsCsv, exportJsonBackup, exportVocabCsv } from './utils/export';
 import { PixelFishCanvas } from './components/PixelFishCanvas';
+import { TopFishBannerCanvas } from './components/TopFishBannerCanvas';
 import { PixelFishMascot } from './components/PixelFishMascot';
 import { CelebrationOverlay } from './components/CelebrationOverlay';
 import { DashboardView } from './components/DashboardView';
@@ -60,6 +63,11 @@ import { FlashcardView, type FlashcardMode } from './components/FlashcardView';
 import { CategoriesView } from './components/CategoriesView';
 import { GuideView } from './components/GuideView';
 import { QuickAddModal, type ModalKind } from './components/QuickAddModal';
+import {
+  PracticeTimerModal,
+  formatTimerClock,
+  type TimerMode,
+} from './components/PracticeTimerModal';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { Toast, type ToastMessage } from './components/Toast';
 
@@ -132,8 +140,8 @@ const NAV_ITEMS: {
   iconColorCls: string;
 }[] = [
   { id: 'dashboard', num: '00', label: 'Tổng quan', icon: BarChart3, iconColorCls: 'text-[#196eef]' },
-  { id: 'listening', num: '01', label: 'Lỗi Listening', icon: Headphones, iconColorCls: 'text-[#9d174d]' },
-  { id: 'reading', num: '02', label: 'Lỗi Reading', icon: BookOpen, iconColorCls: 'text-[#2EAD7B]' },
+  { id: 'listening', num: '01', label: 'Listening', icon: Headphones, iconColorCls: 'text-[#9d174d]' },
+  { id: 'reading', num: '02', label: 'Reading', icon: BookOpen, iconColorCls: 'text-[#2EAD7B]' },
   { id: 'vocab', num: '03', label: 'Kho từ vựng', icon: BookMarked, iconColorCls: 'text-[#5b21b6]' },
   { id: 'grammar', num: '04', label: 'Kho ngữ pháp', icon: FileSpreadsheet, iconColorCls: 'text-[#a16207]' },
   { id: 'review', num: '05', label: 'Theo dõi ôn tập', icon: CalendarCheck2, iconColorCls: 'text-[#ff7b1c]' },
@@ -158,10 +166,23 @@ export function App() {
   const [modalOpen, setModalOpen] = useState(false);
   const [modalKind, setModalKind] = useState<ModalKind>('listening');
   const [practiceInitialDate, setPracticeInitialDate] = useState<string>(getTodayStr);
+  const [practiceInitialScope, setPracticeInitialScope] = useState<PracticeScope | undefined>(undefined);
+  const [practiceInitialDuration, setPracticeInitialDuration] = useState<number | undefined>(undefined);
   const [editingListening, setEditingListening] = useState<ListeningError | null>(null);
   const [editingReading, setEditingReading] = useState<ReadingError | null>(null);
   const [editingVocab, setEditingVocab] = useState<VocabItem | null>(null);
   const [editingGrammar, setEditingGrammar] = useState<GrammarItem | null>(null);
+
+  // Practice Timer state (persists across tabs)
+  const [timerOpen, setTimerOpen] = useState(false);
+  const [timerMode, setTimerMode] = useState<TimerMode>('countdown');
+  const [timerScope, setTimerScope] = useState<PracticeScope>('Reading (P5–P7)');
+  const [timerTargetMin, setTimerTargetMin] = useState(75);
+  const [timerRunning, setTimerRunning] = useState(false);
+  const [timerElapsedSec, setTimerElapsedSec] = useState(0);
+  const [timerFinished, setTimerFinished] = useState(false);
+  const timerStartRef = useRef<number | null>(null);
+  const timerAccumRef = useRef<number>(0);
 
   // Confirm dialog state
   const [confirmState, setConfirmState] = useState<{
@@ -189,6 +210,87 @@ export function App() {
     setToast({ id: Date.now(), text, tone });
     toastTimerRef.current = window.setTimeout(() => setToast(null), 3200);
   }, []);
+
+  // Drift-free timer interval
+  useEffect(() => {
+    if (!timerRunning) return;
+    if (timerStartRef.current === null) {
+      timerStartRef.current = Date.now();
+    }
+    const id = window.setInterval(() => {
+      if (timerStartRef.current === null) return;
+      const elapsed = timerAccumRef.current + Math.floor((Date.now() - timerStartRef.current) / 1000);
+      if (timerMode === 'countdown') {
+        const targetSec = Math.max(60, timerTargetMin * 60);
+        if (elapsed >= targetSec) {
+          setTimerElapsedSec(targetSec);
+          timerAccumRef.current = targetSec;
+          timerStartRef.current = null;
+          setTimerRunning(false);
+          setTimerFinished(true);
+          setTimerOpen(true);
+          try {
+            const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+            if (AudioCtx) {
+              const ctx = new AudioCtx();
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(660, ctx.currentTime);
+              gain.gain.setValueAtTime(0.08, ctx.currentTime);
+              gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.8);
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start();
+              osc.stop(ctx.currentTime + 0.8);
+            }
+          } catch {
+            // Ignore audio restrictions
+          }
+          showToast(`Hết giờ luyện ${timerScope}! Bạn có thể lưu thẳng vào Practice Log.`, 'info');
+          return;
+        }
+      }
+      setTimerElapsedSec(elapsed);
+    }, 500);
+    return () => window.clearInterval(id);
+  }, [timerRunning, timerMode, timerTargetMin, timerScope, showToast]);
+
+  const handleToggleTimerRun = () => {
+    if (timerRunning) {
+      if (timerStartRef.current !== null) {
+        timerAccumRef.current += Math.floor((Date.now() - timerStartRef.current) / 1000);
+        timerStartRef.current = null;
+      }
+      setTimerElapsedSec(timerAccumRef.current);
+      setTimerRunning(false);
+    } else {
+      if (timerFinished) {
+        timerAccumRef.current = 0;
+        setTimerElapsedSec(0);
+        setTimerFinished(false);
+      }
+      timerStartRef.current = Date.now();
+      setTimerRunning(true);
+    }
+  };
+
+  const handleResetTimer = () => {
+    setTimerRunning(false);
+    timerStartRef.current = null;
+    timerAccumRef.current = 0;
+    setTimerElapsedSec(0);
+    setTimerFinished(false);
+  };
+
+  const handleSaveTimerToLog = (scope: PracticeScope, durationMinutes: number) => {
+    handleResetTimer();
+    setTimerOpen(false);
+    setPracticeInitialDate(getTodayStr());
+    setPracticeInitialScope(scope);
+    setPracticeInitialDuration(durationMinutes);
+    openAddModal('practice');
+  };
 
   const celebrate = useCallback(() => {
     setCelebrateTick((t) => t + 1);
@@ -239,11 +341,15 @@ export function App() {
 
   const handleOpenPracticeModal = (date?: string) => {
     setPracticeInitialDate(date || getTodayStr());
+    setPracticeInitialScope(undefined);
+    setPracticeInitialDuration(undefined);
     openAddModal('practice');
   };
 
   const handleOpenScoreModal = () => {
     setPracticeInitialDate(getTodayStr());
+    setPracticeInitialScope(undefined);
+    setPracticeInitialDuration(undefined);
     openAddModal('score');
   };
 
@@ -283,7 +389,7 @@ export function App() {
     setConfirmState({
       open: true,
       title: `Xóa lỗi ${id}?`,
-      description: 'Mục này và lịch ôn tương ứng trong Review Tracker sẽ bị xóa khỏi sổ.',
+      description: 'Mục này và lịch ôn tương ứng trong Theo dõi ôn tập sẽ bị xóa khỏi sổ.',
       danger: true,
       onConfirm: () => {
         setState((prev) => ({
@@ -332,7 +438,7 @@ export function App() {
     setConfirmState({
       open: true,
       title: `Xóa lỗi ${id}?`,
-      description: 'Mục này và lịch ôn tương ứng trong Review Tracker sẽ bị xóa khỏi sổ.',
+      description: 'Mục này và lịch ôn tương ứng trong Theo dõi ôn tập sẽ bị xóa khỏi sổ.',
       danger: true,
       onConfirm: () => {
         setState((prev) => ({
@@ -881,10 +987,10 @@ export function App() {
             type="button"
             onClick={() => setFishPaused((p) => !p)}
             className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 hover:bg-[#eef6ff] hover:text-[#1155c7] transition-colors"
-            title={fishPaused ? 'Tiếp tục hiệu ứng cá bơi' : 'Tạm dừng nền cá bơi'}
+            title={fishPaused ? 'Tiếp tục hiệu ứng đại dương & cá bơi' : 'Tạm dừng hiệu ứng đại dương & cá bơi'}
           >
             {fishPaused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
-            <span>{fishPaused ? 'Bật cá' : 'Dừng cá'}</span>
+            <span>{fishPaused ? 'Bật hiệu ứng' : 'Dừng hiệu ứng'}</span>
           </button>
           <button
             type="button"
@@ -962,7 +1068,7 @@ export function App() {
 
   return (
     <div className="relative min-h-screen w-full">
-      {/* Animated Pixel Fish Background (#196eef blue fish with orange fins) */}
+      {/* Animated Ocean Seabed Background (swaying moss, coral & kelp — no swimming fish) */}
       <PixelFishCanvas paused={fishPaused} />
       <CelebrationOverlay trigger={celebrateTick} />
 
@@ -993,8 +1099,9 @@ export function App() {
         {/* Main Column */}
         <div className="flex-1 min-w-0 flex flex-col gap-5 pb-10">
           {/* Clean Top Bar */}
-          <header className="glass-panel sticky top-3 lg:top-6 z-30 flex items-center justify-between gap-4 rounded-2xl px-4 sm:px-5 py-3">
-            <div className="flex items-center gap-3 min-w-0">
+          <header className="glass-panel sticky top-3 lg:top-6 z-30 flex items-center justify-between gap-4 rounded-2xl px-4 sm:px-5 py-3 overflow-hidden">
+            <TopFishBannerCanvas paused={fishPaused} />
+            <div className="relative z-10 flex items-center gap-3 min-w-0">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
@@ -1003,23 +1110,46 @@ export function App() {
               >
                 <Menu className="h-5 w-5" />
               </button>
-              <span className="text-sm font-medium text-slate-500 hidden sm:inline whitespace-nowrap">
+              <span className="text-sm font-medium text-slate-600 hidden sm:inline whitespace-nowrap">
                 Sổ lỗi TOEIC
               </span>
-              <span className="text-slate-300 hidden sm:inline" aria-hidden="true">/</span>
+              <span className="text-slate-400 hidden sm:inline" aria-hidden="true">/</span>
               <span className="text-sm font-semibold text-slate-900 truncate">
                 {activeNavMeta.num}. {activeNavMeta.label}
               </span>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="relative z-10 flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setTimerOpen(true)}
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 tabular-nums ${
+                  timerRunning
+                    ? 'border-[#ff7b1c] bg-[#fff3e8] text-[#d95400]'
+                    : timerFinished
+                    ? 'border-rose-400 bg-rose-50 text-rose-600'
+                    : 'border-[#2EAD7B]/40 bg-[#eafaf3] text-[#197a54] hover:bg-[#d5f5e7]'
+                }`}
+                title="Mở chế độ Tập trung luyện đề"
+              >
+                <Timer className="h-4 w-4" />
+                <span>
+                  {timerRunning || timerElapsedSec > 0
+                    ? formatTimerClock(
+                        timerMode === 'countdown'
+                          ? Math.max(0, Math.max(60, timerTargetMin * 60) - timerElapsedSec)
+                          : timerElapsedSec
+                      )
+                    : 'Tập trung luyện đề'}
+                </span>
+              </button>
               <button
                 type="button"
                 onClick={handleOpenScoreModal}
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-[#BCA4FF] bg-[#BCA4FF]/25 px-3.5 py-2 text-sm font-semibold text-[#4c1d95] hover:bg-[#BCA4FF]/40 transition-colors whitespace-nowrap shrink-0"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-[#BCA4FF] bg-[#f1ecff] px-3.5 py-2 text-sm font-semibold text-[#4c1d95] hover:bg-[#e3d9ff] transition-colors whitespace-nowrap shrink-0"
               >
                 <Plus className="h-4 w-4" />
-                <span>Chấm Full Test</span>
+                <span>Chấm điểm thi thử</span>
               </button>
               <button
                 type="button"
@@ -1037,8 +1167,10 @@ export function App() {
             {activeTab === 'dashboard' && (
               <DashboardView
                 state={state}
+                fishPaused={fishPaused}
                 onNavigate={navigate}
                 onOpenPracticeModal={handleOpenPracticeModal}
+                onOpenTimer={() => setTimerOpen(true)}
                 onDeletePracticeLog={handleDeletePracticeLog}
                 onUpdateTargetScore={handleUpdateTargetScore}
                 onOpenScoreModal={handleOpenScoreModal}
@@ -1213,6 +1345,8 @@ export function App() {
         partStats={state.partStats}
         practiceLogs={state.practiceLogs}
         practiceInitialDate={practiceInitialDate}
+        practiceInitialScope={practiceInitialScope}
+        practiceInitialDuration={practiceInitialDuration}
         onClose={() => setModalOpen(false)}
         onSaveListening={handleSaveListening}
         onSaveReading={handleSaveReading}
@@ -1221,6 +1355,34 @@ export function App() {
         onAddPracticeLog={handleAddPracticeLog}
         onSavePracticeStats={handleSavePracticeStats}
         onAddFullTestScore={handleAddFullTestScore}
+      />
+
+      <PracticeTimerModal
+        open={timerOpen}
+        mode={timerMode}
+        scope={timerScope}
+        running={timerRunning}
+        elapsedSec={timerElapsedSec}
+        targetMin={timerTargetMin}
+        finished={timerFinished}
+        onClose={() => setTimerOpen(false)}
+        onChangeMode={(m) => {
+          if (timerRunning) return;
+          setTimerMode(m);
+          handleResetTimer();
+        }}
+        onChangeScope={(sc, min) => {
+          setTimerScope(sc);
+          setTimerTargetMin(min);
+          handleResetTimer();
+        }}
+        onChangeTargetMin={(min) => {
+          setTimerTargetMin(min);
+          setTimerFinished(false);
+        }}
+        onToggleRun={handleToggleTimerRun}
+        onReset={handleResetTimer}
+        onSaveToLog={handleSaveTimerToLog}
       />
 
       <ConfirmDialog

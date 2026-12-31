@@ -84,7 +84,7 @@ export const ReadingLogView: React.FC<ReadingLogViewProps> = ({
       <section className="glass-panel rounded-2xl p-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="font-borel text-2xl sm:text-[26px] text-[#1155c7]">02. Sổ lỗi Reading (Part 5–7)</h1>
+            <h1 className="font-borel text-2xl sm:text-[26px] text-[#1155c7]">02. Reading</h1>
             <p className="text-sm text-slate-600 mt-0.5">
               Phân tích 4 nhóm lỗi: Từ vựng, Ngữ pháp, Đọc hiểu &amp; Kỹ năng làm bài ({filtered.length}/{errors.length} câu)
             </p>
@@ -118,7 +118,7 @@ export const ReadingLogView: React.FC<ReadingLogViewProps> = ({
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#196eef] px-4 py-2 text-sm font-semibold text-white hover:bg-[#1155c7] transition-colors whitespace-nowrap shrink-0"
             >
               <Plus className="h-4 w-4" />
-              <span>Thêm lỗi Reading</span>
+              <span>Thêm lỗi mới</span>
             </button>
           </div>
         </div>
@@ -204,7 +204,7 @@ export const ReadingLogView: React.FC<ReadingLogViewProps> = ({
       {/* Content */}
       {filtered.length === 0 ? (
         <section className="glass-panel rounded-2xl p-12 text-center">
-          <p className="text-base font-semibold text-slate-800">Không tìm thấy lỗi Reading phù hợp</p>
+          <p className="text-base font-semibold text-slate-800">Không tìm thấy lỗi đọc phù hợp</p>
           <p className="text-sm text-slate-500 mt-1">Thử bỏ bớt bộ lọc hoặc ghi nhận câu sai mới.</p>
           <button
             type="button"

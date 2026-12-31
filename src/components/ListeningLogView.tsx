@@ -73,9 +73,9 @@ export const ListeningLogView: React.FC<ListeningLogViewProps> = ({
       <section className="glass-panel rounded-2xl p-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="font-borel text-2xl sm:text-[26px] text-[#1155c7]">01. Sổ lỗi Listening (Part 1–4)</h1>
+            <h1 className="font-borel text-2xl sm:text-[26px] text-[#1155c7]">01. Listening</h1>
             <p className="text-sm text-slate-600 mt-0.5">
-              Phân tích nguyên nhân nghe sai, nối âm, paraphrase và bằng chứng audio ({filtered.length}/{errors.length} câu)
+              Phân tích nguyên nhân nghe sai, nối âm, diễn đạt tương đương và bằng chứng ({filtered.length}/{errors.length} câu)
             </p>
           </div>
           <div className="flex items-center gap-2.5 shrink-0">
@@ -107,7 +107,7 @@ export const ListeningLogView: React.FC<ListeningLogViewProps> = ({
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#196eef] px-4 py-2 text-sm font-semibold text-white hover:bg-[#1155c7] transition-colors whitespace-nowrap shrink-0"
             >
               <Plus className="h-4 w-4" />
-              <span>Thêm lỗi Listening</span>
+              <span>Thêm lỗi mới</span>
             </button>
           </div>
         </div>
@@ -178,7 +178,7 @@ export const ListeningLogView: React.FC<ListeningLogViewProps> = ({
       {/* Content */}
       {filtered.length === 0 ? (
         <section className="glass-panel rounded-2xl p-12 text-center">
-          <p className="text-base font-semibold text-slate-800">Không tìm thấy lỗi Listening phù hợp</p>
+          <p className="text-base font-semibold text-slate-800">Không tìm thấy lỗi nghe phù hợp</p>
           <p className="text-sm text-slate-500 mt-1">Thử bỏ bớt bộ lọc hoặc ghi nhận câu sai đầu tiên của bạn.</p>
           <button
             type="button"
@@ -414,7 +414,7 @@ export const ListeningLogView: React.FC<ListeningLogViewProps> = ({
               </div>
               {activeSelected.evidence && (
                 <div>
-                  <h3 className="text-xs font-semibold text-slate-500 mb-1">Bằng chứng trong audio</h3>
+                  <h3 className="text-xs font-semibold text-slate-500 mb-1">Bằng chứng trong bài nghe</h3>
                   <p className="italic text-[#1155c7]">{activeSelected.evidence}</p>
                 </div>
               )}

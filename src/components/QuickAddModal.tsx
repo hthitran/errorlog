@@ -35,34 +35,35 @@ import { speakEnglish } from '../utils/speech';
 import { lookupFreeCambridgeUsIpa } from '../utils/freeIpa';
 import { lookupFreeRootMnemonic } from '../utils/freeMnemonic';
 import { calculateFullTestScore } from '../utils/scoreConversion';
+import { RECOMMENDED_MINUTES_BY_SCOPE } from './PracticeTimerModal';
 
 const POS_OPTIONS = [
-  { value: 'v.', label: 'v. (Động từ)' },
-  { value: 'n.', label: 'n. (Danh từ)' },
-  { value: 'adj.', label: 'adj. (Tính từ)' },
-  { value: 'adv.', label: 'adv. (Trạng từ)' },
-  { value: 'phr. v.', label: 'phr. v. (Cụm động từ)' },
-  { value: 'phrase', label: 'phrase (Cụm từ)' },
-  { value: 'idiom', label: 'idiom (Thành ngữ)' },
-  { value: 'prep.', label: 'prep. (Giới từ)' },
-  { value: 'conj.', label: 'conj. (Liên từ)' },
-  { value: 'pron.', label: 'pron. (Đại từ)' },
+  { value: 'v.', label: 'Động từ' },
+  { value: 'n.', label: 'Danh từ' },
+  { value: 'adj.', label: 'Tính từ' },
+  { value: 'adv.', label: 'Trạng từ' },
+  { value: 'phr. v.', label: 'Cụm động từ' },
+  { value: 'phrase', label: 'Cụm từ' },
+  { value: 'idiom', label: 'Thành ngữ' },
+  { value: 'prep.', label: 'Giới từ' },
+  { value: 'conj.', label: 'Liên từ' },
+  { value: 'pron.', label: 'Đại từ' },
 ];
 
 const ROOT_TIPS: { title: string; formula: string; example: string }[] = [
   {
-    title: '1. Tiền tố (Prefix)',
+    title: '1. Tiền tố',
     formula: 'Nắm tiền tố chỉ thời gian/hướng: pre- (trước), post- (sau), re- (lại), dis- (lệch/không).',
     example: 'reimburse = RE (lại) + BURSE (ví tiền) → trả lại tiền.',
   },
   {
-    title: '2. Gốc từ (Root)',
+    title: '2. Gốc từ',
     formula: 'Gắn gốc Latin/Hy Lạp với một từ quen thuộc để nhớ cả họ từ.',
     example: 'expedite = EX (ra) + PED (bàn chân, như pedal) → tăng tốc, đẩy nhanh.',
   },
   {
-    title: '3. Hậu tố từ loại (Suffix)',
-    formula: 'Nhận diện đuôi từ: -tion/-ment (N), -able/-ive (Adj), -ify/-ize (V), -ly (Adv).',
+    title: '3. Hậu tố từ loại',
+    formula: 'Nhận diện đuôi từ: -tion/-ment (danh từ), -able/-ive (tính từ), -ify/-ize (động từ), -ly (trạng từ).',
     example: 'postpone → postponement (n), renovate → renovation (n).',
   },
   {
@@ -85,6 +86,8 @@ export interface QuickAddModalProps {
   partStats: PartPracticeStats[];
   practiceLogs?: PracticeLogEntry[];
   practiceInitialDate?: string;
+  practiceInitialScope?: PracticeScope;
+  practiceInitialDuration?: number;
   onClose: () => void;
   onSaveListening: (data: Omit<ListeningError, 'id'>, editId?: string) => void;
   onSaveReading: (data: Omit<ReadingError, 'id'>, editId?: string) => void;
@@ -111,6 +114,8 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
   partStats,
   practiceLogs = [],
   practiceInitialDate,
+  practiceInitialScope,
+  practiceInitialDuration,
   onClose,
   onSaveListening,
   onSaveReading,
@@ -220,6 +225,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
     part: 'Full Test (L&R)' as PracticeScope,
     questionsPracticed: 200,
     wrongCount: 0,
+    durationMinutes: '' as string,
     notes: '',
   });
   const [pStats, setPStats] = useState<PartPracticeStats[]>(partStats);
@@ -361,15 +367,19 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
       });
     }
 
+    const initScope = practiceInitialScope || 'Full Test (L&R)';
+    const initDefaultQ =
+      PRACTICE_SCOPE_OPTIONS.find((o) => o.value === initScope)?.defaultQuestions ?? 200;
     setPracticeTab('session');
     setPlForm({
       date: practiceInitialDate || getTodayStr(),
       selectedPreset: 'ETS 2024',
       customTestSet: '',
       testNo: '',
-      part: 'Full Test (L&R)',
-      questionsPracticed: 200,
+      part: initScope,
+      questionsPracticed: initDefaultQ,
       wrongCount: 0,
+      durationMinutes: practiceInitialDuration && practiceInitialDuration > 0 ? String(practiceInitialDuration) : '',
       notes: '',
     });
     setPStats(partStats.map((s) => ({ ...s })));
@@ -573,12 +583,12 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
           <div>
             <h2 className="font-borel text-xl sm:text-2xl text-[#1155c7]">
               {kind === 'practice'
-                ? 'Ghi buổi luyện tập (Practice Log)'
+                ? 'Ghi buổi luyện tập'
                 : kind === 'score'
-                ? 'Chấm & lưu điểm Full Test'
+                ? 'Chấm điểm thi thử'
                 : isEditing
                 ? 'Chỉnh sửa mục đã lưu'
-                : 'Ghi nhận dữ liệu học tập mới'}
+                : 'Ghi nhận dữ liệu mới'}
             </h2>
             {kind === 'practice' && (
               <div className="mt-3 inline-flex flex-wrap items-center gap-1 rounded-xl bg-slate-100 p-1">
@@ -606,11 +616,11 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
               <div className="mt-3 inline-flex flex-wrap items-center gap-1 rounded-xl bg-slate-100 p-1">
                 {(
                   [
-                    { id: 'listening', label: 'Lỗi Listening' },
-                    { id: 'reading', label: 'Lỗi Reading' },
+                    { id: 'listening', label: 'Listening' },
+                    { id: 'reading', label: 'Reading' },
                     { id: 'vocab', label: 'Từ vựng' },
                     { id: 'grammar', label: 'Ngữ pháp' },
-                    { id: 'score', label: 'Điểm Full Test' },
+                    { id: 'score', label: 'Full Test' },
                   ] as const
                 ).map((t) => (
                   <button
@@ -702,7 +712,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                 <label className={LABEL_CLS}>Nhóm lỗi</label>
                 <select value={lForm.errorCategory} onChange={(e) => setLForm({ ...lForm, errorCategory: e.target.value })} className={INPUT_CLS}>
                   {LISTENING_CATEGORIES.map((c) => (
-                    <option key={c.name} value={c.name}>{c.name} — {c.vi}</option>
+                    <option key={c.name} value={c.name}>{c.vi}</option>
                   ))}
                 </select>
               </div>
@@ -731,23 +741,23 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
             </div>
 
             <div>
-              <label className={LABEL_CLS}>Câu hỏi (Question)</label>
+              <label className={LABEL_CLS}>Câu hỏi</label>
               <input type="text" required value={lForm.questionPrompt} onChange={(e) => setLForm({ ...lForm, questionPrompt: e.target.value })} placeholder="What does the woman suggest?" className={INPUT_CLS} />
             </div>
 
             <div>
               <label className={LABEL_CLS}>Transcript (tùy chọn)</label>
-              <textarea rows={2} value={lForm.transcript} onChange={(e) => setLForm({ ...lForm, transcript: e.target.value })} placeholder="Dán đoạn transcript chứa đáp án..." className={INPUT_CLS} />
+              <textarea rows={2} value={lForm.transcript} onChange={(e) => setLForm({ ...lForm, transcript: e.target.value })} placeholder="Dán đoạn lời thoại chứa đáp án..." className={INPUT_CLS} />
             </div>
 
             <div>
               <label className={LABEL_CLS}>Phân tích tại sao sai *</label>
-              <textarea rows={2} required value={lForm.errorAnalysis} onChange={(e) => setLForm({ ...lForm, errorAnalysis: e.target.value })} placeholder="Mình nghe nhầm từ nào hay bỏ lỡ paraphrase gì?" className={INPUT_CLS} />
+              <textarea rows={2} required value={lForm.errorAnalysis} onChange={(e) => setLForm({ ...lForm, errorAnalysis: e.target.value })} placeholder="Mình nghe nhầm từ nào hay bỏ lỡ ý tương đương gì?" className={INPUT_CLS} />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className={LABEL_CLS}>Bằng chứng trong audio (Evidence)</label>
+                <label className={LABEL_CLS}>Bằng chứng trong bài nghe</label>
                 <input type="text" value={lForm.evidence} onChange={(e) => setLForm({ ...lForm, evidence: e.target.value })} placeholder='"Could we move it to Friday?"' className={INPUT_CLS} />
               </div>
               <div>
@@ -866,7 +876,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                 <label className={LABEL_CLS}>Lỗi cụ thể</label>
                 <select value={rForm.errorCategory} onChange={(e) => setRForm({ ...rForm, errorCategory: e.target.value })} className={INPUT_CLS}>
                   {READING_CATEGORIES_BY_GROUP[rForm.errorGroup].map((c) => (
-                    <option key={c.name} value={c.name}>{c.name} — {c.vi}</option>
+                    <option key={c.name} value={c.name}>{c.vi}</option>
                   ))}
                 </select>
               </div>
@@ -1011,7 +1021,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="text-xs font-semibold text-slate-600">
-                    Phiên âm IPA (Anh–Mỹ · Cambridge)
+                    Phiên âm IPA
                   </label>
                   <div className="flex items-center gap-1.5">
                     <button
@@ -1085,7 +1095,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                 <input type="text" value={vForm.wordFamily} onChange={(e) => setVForm({ ...vForm, wordFamily: e.target.value })} placeholder="postponement (n)" className={INPUT_CLS} />
               </div>
               <div>
-                <label className={LABEL_CLS}>Trái nghĩa (Antonym)</label>
+                <label className={LABEL_CLS}>Trái nghĩa</label>
                 <input type="text" value={vForm.antonym} onChange={(e) => setVForm({ ...vForm, antonym: e.target.value })} placeholder="expedite" className={INPUT_CLS} />
               </div>
             </div>
@@ -1097,7 +1107,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
 
             <div>
               <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
-                <label className="text-xs font-semibold text-slate-600">Mẹo nhớ gốc từ (Mnemonic)</label>
+                <label className="text-xs font-semibold text-slate-600">Mẹo nhớ gốc từ</label>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
@@ -1178,7 +1188,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                 Hủy
               </button>
               <button type="submit" className="rounded-xl bg-[#196eef] px-5 py-2 text-sm font-semibold text-white hover:bg-[#1155c7]">
-                {editingVocab?.id ? 'Lưu thay đổi' : 'Lưu vào Kho & Flashcard'}
+                {editingVocab?.id ? 'Lưu thay đổi' : 'Lưu từ vựng'}
               </button>
             </div>
           </form>
@@ -1198,7 +1208,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
               <div>
                 <label className={LABEL_CLS}>Nhóm ngữ pháp (12 nhóm)</label>
                 <select value={gForm.topic} onChange={(e) => setGForm({ ...gForm, topic: e.target.value })} className={INPUT_CLS}>
-                  {GRAMMAR_TOPICS.map((t) => <option key={t.name} value={t.name}>{t.name} ({t.vi})</option>)}
+                  {GRAMMAR_TOPICS.map((t) => <option key={t.name} value={t.name}>{t.vi}</option>)}
                 </select>
               </div>
               <div>
@@ -1253,6 +1263,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
               if (!resolvedSet) return;
               const questions = Math.max(1, Number(plForm.questionsPracticed) || 1);
               const wrong = Math.max(0, Math.min(questions, Number(plForm.wrongCount) || 0));
+              const parsedDuration = Math.round(Number(plForm.durationMinutes));
               onAddPracticeLog({
                 date: plForm.date,
                 testSet: resolvedSet,
@@ -1260,6 +1271,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                 part: plForm.part,
                 questionsPracticed: questions,
                 wrongCount: wrong,
+                durationMinutes: parsedDuration > 0 ? parsedDuration : undefined,
                 notes: plForm.notes.trim() || undefined,
               });
               onClose();
@@ -1353,7 +1365,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className={LABEL_CLS}>Số câu đã làm *</label>
                 <input
@@ -1372,7 +1384,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                 />
               </div>
               <div>
-                <label className={LABEL_CLS}>Số câu sai chưa ghi sổ (tùy chọn)</label>
+                <label className={LABEL_CLS}>Số câu sai chưa ghi sổ</label>
                 <input
                   type="number"
                   min={0}
@@ -1390,8 +1402,46 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                   className={`${INPUT_CLS} tabular-nums`}
                 />
                 <p className="mt-1 text-[11px] text-slate-500">
-                  Để 0 nếu bạn sẽ nhập từng câu sai vào Sổ Listening/Reading để tránh tính trùng.
+                  Để 0 nếu nhập từng lỗi riêng để tránh trùng.
                 </p>
+              </div>
+              <div>
+                <div className="flex items-center justify-between gap-1 mb-1">
+                  <label className="text-xs font-semibold text-slate-600">Thời gian làm (phút)</label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPlForm({
+                        ...plForm,
+                        durationMinutes: String(RECOMMENDED_MINUTES_BY_SCOPE[plForm.part]),
+                      })
+                    }
+                    className="text-[11px] font-semibold text-[#196eef] hover:underline whitespace-nowrap"
+                  >
+                    Chuẩn {RECOMMENDED_MINUTES_BY_SCOPE[plForm.part]}p
+                  </button>
+                </div>
+                <input
+                  type="number"
+                  min={1}
+                  max={360}
+                  value={plForm.durationMinutes}
+                  onChange={(e) =>
+                    setPlForm({
+                      ...plForm,
+                      durationMinutes: e.target.value,
+                    })
+                  }
+                  placeholder={`vd: ${RECOMMENDED_MINUTES_BY_SCOPE[plForm.part]}`}
+                  className={`${INPUT_CLS} tabular-nums`}
+                />
+                {Number(plForm.durationMinutes) > 0 && plForm.questionsPracticed > 0 ? (
+                  <p className="mt-1 text-[11px] font-medium text-[#197a54] tabular-nums">
+                    ~{Math.round((Number(plForm.durationMinutes) * 60) / plForm.questionsPracticed)} giây/câu
+                  </p>
+                ) : (
+                  <p className="mt-1 text-[11px] text-slate-500">Tùy chọn, dùng để đo tốc độ thật.</p>
+                )}
               </div>
             </div>
 

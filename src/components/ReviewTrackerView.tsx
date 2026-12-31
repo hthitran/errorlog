@@ -1,8 +1,12 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Check,
+  Eye,
+  EyeOff,
+  Headphones,
   Play,
   RotateCcw,
+  Shuffle,
   Volume2,
   X,
 } from 'lucide-react';
@@ -38,6 +42,9 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
   const [retestId, setRetestId] = useState<string | null>(null);
   const [retestChoice, setRetestChoice] = useState<AnswerChoice | null>(null);
   const [retestRevealed, setRetestRevealed] = useState(false);
+  const [showTranscript, setShowTranscript] = useState(false);
+  const [shuffleOptions, setShuffleOptions] = useState(true);
+  const [shuffleSeed, setShuffleSeed] = useState(0);
 
   const today = getTodayStr();
 
@@ -106,11 +113,96 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
 
   const activeRetest = retestId ? enriched.find((x) => x.item.errorId === retestId) || null : null;
 
-  const startRetest = (errorId: string) => {
+  const startRetest = useCallback((errorId: string) => {
     setRetestId(errorId);
     setRetestChoice(null);
     setRetestRevealed(false);
-  };
+    setShowTranscript(false);
+    setShuffleSeed((s) => s + 1);
+  }, []);
+
+  // Build displayed choices (supports shuffling A–D text for Reading to prevent memorizing letter position)
+  const displayedChoices = useMemo(() => {
+    if (!activeRetest?.err) return [] as { displayLetter: AnswerChoice; origLetter: AnswerChoice; text: string }[];
+    const err = activeRetest.err;
+    const baseLetters: AnswerChoice[] =
+      err.kind === 'Listening' && err.part === 'Part 2' ? ['A', 'B', 'C'] : ['A', 'B', 'C', 'D'];
+
+    const hasAllReadingTexts =
+      err.kind === 'Reading' &&
+      err.options &&
+      baseLetters.every((l) => Boolean(err.options?.[l]?.trim()));
+
+    const order: AnswerChoice[] = [...baseLetters];
+    if (hasAllReadingTexts && shuffleOptions) {
+      // Deterministic Fisher-Yates shuffle based on errorId + shuffleSeed
+      let seed = 0;
+      const key = `${activeRetest.item.errorId}-${shuffleSeed}`;
+      for (let i = 0; i < key.length; i++) {
+        seed = (seed * 31 + key.charCodeAt(i)) >>> 0;
+      }
+      for (let i = order.length - 1; i > 0; i--) {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        const j = seed % (i + 1);
+        [order[i], order[j]] = [order[j], order[i]];
+      }
+    }
+
+    return baseLetters.map((displayLetter, idx) => {
+      const origLetter = order[idx];
+      return {
+        displayLetter,
+        origLetter,
+        text: err.options?.[origLetter]?.trim() || '',
+      };
+    });
+  }, [activeRetest, shuffleOptions, shuffleSeed]);
+
+  const selectedOrigLetter: AnswerChoice | null = useMemo(() => {
+    if (!retestChoice) return null;
+    const found = displayedChoices.find((c) => c.displayLetter === retestChoice);
+    return found ? found.origLetter : retestChoice;
+  }, [displayedChoices, retestChoice]);
+
+  const correctDisplayLetter: AnswerChoice | null = useMemo(() => {
+    if (!activeRetest?.err) return null;
+    const found = displayedChoices.find((c) => c.origLetter === activeRetest.err!.correctAnswer);
+    return found ? found.displayLetter : activeRetest.err.correctAnswer;
+  }, [activeRetest, displayedChoices]);
+
+  const isPickCorrect =
+    retestRevealed && selectedOrigLetter !== null && activeRetest?.err?.correctAnswer === selectedOrigLetter;
+
+  useEffect(() => {
+    if (!activeRetest?.err) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setRetestId(null);
+        return;
+      }
+      if (retestRevealed) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+      const key = e.key.toUpperCase();
+      const map: Record<string, AnswerChoice> = {
+        A: 'A',
+        B: 'B',
+        C: 'C',
+        D: 'D',
+        '1': 'A',
+        '2': 'B',
+        '3': 'C',
+        '4': 'D',
+      };
+      if (map[key] && displayedChoices.some((c) => c.displayLetter === map[key])) {
+        setRetestChoice(map[key]);
+      } else if (e.key === 'Enter' && retestChoice) {
+        setRetestRevealed(true);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeRetest, retestRevealed, retestChoice, displayedChoices]);
 
   const handleCompleteRetest = (passed: boolean) => {
     if (!activeRetest) return;
@@ -132,9 +224,9 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
       <section className="glass-panel rounded-2xl p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h1 className="font-borel text-2xl sm:text-[26px] text-[#1155c7]">05. Review Tracker — Lộ trình ôn 4 lần</h1>
+            <h1 className="font-borel text-2xl sm:text-[26px] text-[#1155c7]">05. Theo dõi ôn tập</h1>
             <p className="text-sm text-slate-600 mt-0.5">
-              Bấm vào từng ô Day 1 / 3 / 7 / 14 để đánh dấu Đúng (✓), Sai lại (✕) hoặc chạy chế độ kiểm tra ẩn đáp án
+              Bấm vào từng ô ngày 1 / 3 / 7 / 14 để đánh dấu Đúng (✓), Sai lại (✕) hoặc kiểm tra ẩn đáp án
             </p>
           </div>
           <button
@@ -213,10 +305,10 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
                 <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-semibold text-slate-500">
                   <th className="py-3 pl-5 pr-3 whitespace-nowrap">Mã lỗi</th>
                   <th className="py-3 px-3 min-w-[240px]">Lỗi ban đầu</th>
-                  <th className="py-3 px-2 text-center whitespace-nowrap">R1 (D1)</th>
-                  <th className="py-3 px-2 text-center whitespace-nowrap">R2 (D3)</th>
-                  <th className="py-3 px-2 text-center whitespace-nowrap">R3 (D7)</th>
-                  <th className="py-3 px-2 text-center whitespace-nowrap">R4 (D14)</th>
+                  <th className="py-3 px-2 text-center whitespace-nowrap">Ngày 1</th>
+                  <th className="py-3 px-2 text-center whitespace-nowrap">Ngày 3</th>
+                  <th className="py-3 px-2 text-center whitespace-nowrap">Ngày 7</th>
+                  <th className="py-3 px-2 text-center whitespace-nowrap">Ngày 14</th>
                   <th className="py-3 px-3 whitespace-nowrap">Trạng thái / Hạn</th>
                   <th className="py-3 px-3 min-w-[180px]">Ghi chú</th>
                   <th className="py-3 pl-3 pr-5 text-right whitespace-nowrap">Ôn nhanh</th>
@@ -304,7 +396,7 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
         )}
       </section>
 
-      {/* Guided Blind Retest Modal */}
+      {/* Exam-Style Retest Modal (Reading: test sheet + optional shuffle | Listening: listen-first + hidden transcript) */}
       {activeRetest && activeRetest.err && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-xs p-4"
@@ -312,76 +404,212 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
           aria-modal="true"
         >
           <div className="glass-panel-strong animate-pop-in w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl p-6 sm:p-7 space-y-5">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-xs font-medium text-slate-500">
-                  Kiểm tra ẩn đáp án · {activeRetest.item.errorId} · {activeRetest.err.part} ·{' '}
-                  {activeRetest.nextDue ? `Mốc ${activeRetest.nextDue.stage.toUpperCase()}` : 'Ôn củng cố'}
-                </p>
-                <h2 className="mt-1 text-lg font-bold text-slate-900">{activeRetest.err.prompt}</h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setRetestId(null)}
-                aria-label="Đóng"
-                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            {activeRetest.err.context && (
-              <div className="rounded-xl bg-slate-50 p-4 text-sm leading-relaxed text-slate-800">
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-xs font-semibold text-slate-500">
-                    {activeRetest.err.kind === 'Listening' ? 'Transcript (gợi ý nghe)' : 'Ngữ cảnh / Đoạn văn'}
+            {/* Modal Header */}
+            <div className="flex items-start justify-between gap-4 border-b border-slate-200/80 pb-4">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                  <span className="text-[#196eef]">{activeRetest.item.errorId}</span>
+                  <span className="text-slate-300">·</span>
+                  <span className="text-slate-700">{activeRetest.err.part}</span>
+                  <span className="text-slate-300">·</span>
+                  <span className="text-slate-500">
+                    {activeRetest.err.source}
+                    {activeRetest.err.questionNo ? ` · Câu ${activeRetest.err.questionNo}` : ''}
                   </span>
-                  {activeRetest.err.kind === 'Listening' && (
+                  <span className="text-slate-300">·</span>
+                  <span className="text-[#e86007]">
+                    {activeRetest.nextDue
+                      ? `Lần ôn ${activeRetest.nextDue.stage.replace('r', '')}/4`
+                      : 'Ôn củng cố'}
+                  </span>
+                </div>
+
+                {activeRetest.err.kind === 'Reading' && (
+                  <p className="mt-1 text-xs text-slate-500">
+                    Chọn đáp án như đề thi thật rồi bấm kiểm tra để xem phân tích.
+                  </p>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                {activeRetest.err.kind === 'Reading' &&
+                  activeRetest.err.options &&
+                  (['A', 'B', 'C', 'D'] as const).every((l) => Boolean(activeRetest.err!.options?.[l]?.trim())) && (
                     <button
                       type="button"
-                      onClick={() => speakEnglish(activeRetest.err!.context)}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-[#196eef] hover:underline"
+                      disabled={retestRevealed}
+                      onClick={() => {
+                        setShuffleOptions((v) => !v);
+                        setRetestChoice(null);
+                      }}
+                      title="Xáo trộn thứ tự đáp án A/B/C/D để tránh nhớ vẹt vị trí"
+                      className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
+                        shuffleOptions
+                          ? 'border-[#BCA4FF] bg-[#f1ecff] text-[#4c1d95]'
+                          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                      }`}
                     >
-                      <Volume2 className="h-3.5 w-3.5" />
-                      <span>Nghe đọc lại</span>
+                      <Shuffle className="h-3.5 w-3.5" />
+                      <span className="hidden sm:inline">{shuffleOptions ? 'Đã xáo' : 'Thứ tự gốc'}</span>
                     </button>
                   )}
+                <button
+                  type="button"
+                  onClick={() => setRetestId(null)}
+                  aria-label="Đóng"
+                  className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+            </div>
+
+            {/* LISTENING: Listen-First Reminder + Hidden Transcript */}
+            {activeRetest.err.kind === 'Listening' && (
+              <div className="space-y-3">
+                <div className="rounded-xl border border-[#196eef]/25 bg-[#eef6ff] p-4 flex items-start gap-3">
+                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#196eef] text-white shrink-0 mt-0.5">
+                    <Headphones className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0 text-sm">
+                    <p className="font-bold text-[#1155c7]">
+                      Hãy mở lại file nghe gốc để nghe và làm lại câu này
+                    </p>
+                    <p className="mt-0.5 text-xs text-slate-700 leading-relaxed">
+                      Nguồn:{' '}
+                      <strong className="font-semibold text-slate-900">
+                        {activeRetest.err.source}
+                        {activeRetest.err.questionNo ? ` · Câu ${activeRetest.err.questionNo}` : ''}
+                      </strong>
+                      . Bản chép lời được ẩn tạm để bạn luyện phản xạ nghe trước khi xem chữ.
+                    </p>
+                  </div>
                 </div>
-                <p>{activeRetest.err.context}</p>
+
+                {activeRetest.err.context && (
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-slate-600">Hỗ trợ nghe từ bản chép lời</span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => speakEnglish(activeRetest.err!.context, 'en-US', 0.8)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#196eef] hover:bg-[#eef6ff]"
+                        >
+                          <Volume2 className="h-3.5 w-3.5" />
+                          <span>Đọc chậm 0.8x</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => speakEnglish(activeRetest.err!.context, 'en-US', 1.0)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#196eef] hover:bg-[#eef6ff]"
+                        >
+                          <Volume2 className="h-3.5 w-3.5" />
+                          <span>Đọc 1x</span>
+                        </button>
+                        {!retestRevealed && (
+                          <button
+                            type="button"
+                            onClick={() => setShowTranscript((v) => !v)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                          >
+                            {showTranscript ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                            <span>{showTranscript ? 'Ẩn lời' : 'Xem lời'}</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {(showTranscript || retestRevealed) ? (
+                      <p className="text-sm leading-relaxed text-slate-800 whitespace-pre-line pt-1 border-t border-slate-200/80">
+                        {activeRetest.err.context}
+                      </p>
+                    ) : (
+                      <p className="text-xs italic text-slate-500 pt-1 border-t border-slate-200/80">
+                        Đang ẩn bản chép lời — nghe trước khi chọn đáp án hoặc bấm "Xem lời" nếu cần gợi ý.
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                <h2 className="text-base font-bold text-slate-900 pt-1">
+                  {activeRetest.err.questionNo ? `${activeRetest.err.questionNo}. ` : ''}
+                  {activeRetest.err.prompt}
+                </h2>
               </div>
             )}
 
-            {/* Answer selection */}
-            <div className="grid grid-cols-2 gap-2.5">
-              {(['A', 'B', 'C', 'D'] as const).map((letter) => {
-                const label = activeRetest.err!.options?.[letter]
-                  ? `${letter}. ${activeRetest.err!.options[letter]}`
-                  : `Đáp án ${letter}`;
-                const isSelected = retestChoice === letter;
-                const isCorrect = activeRetest.err!.correctAnswer === letter;
-                let cls = 'border-slate-200 bg-white text-slate-800 hover:border-[#196eef]';
+            {/* READING: Authentic Exam Sheet */}
+            {activeRetest.err.kind === 'Reading' && (
+              <div className="space-y-4">
+                {activeRetest.err.context && (
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-5 text-sm leading-relaxed text-slate-800 whitespace-pre-line">
+                    {activeRetest.err.context}
+                  </div>
+                )}
+                <h2 className="text-base sm:text-lg font-bold text-slate-900 leading-snug">
+                  {activeRetest.err.questionNo ? `${activeRetest.err.questionNo}. ` : ''}
+                  {activeRetest.err.prompt}
+                </h2>
+              </div>
+            )}
+
+            {/* Stacked Exam-Style Choices (A)-(D), or (A)-(C) for Part 2 */}
+            <div className="space-y-2">
+              {displayedChoices.map(({ displayLetter, origLetter, text }) => {
+                const isSelected = retestChoice === displayLetter;
+                const isCorrect = activeRetest.err!.correctAnswer === origLetter;
+                let rowCls = 'border-slate-200 bg-white text-slate-800 hover:border-[#196eef] hover:bg-[#f5f9ff]';
+                let circleCls = 'border-slate-300 bg-white text-slate-700';
+
                 if (retestRevealed) {
-                  if (isCorrect) cls = 'border-emerald-400 bg-emerald-50 text-emerald-900 font-semibold';
-                  else if (isSelected) cls = 'border-rose-400 bg-rose-50 text-rose-800';
+                  if (isCorrect) {
+                    rowCls = 'border-emerald-400 bg-emerald-50 text-emerald-950 font-semibold';
+                    circleCls = 'border-emerald-600 bg-emerald-600 text-white';
+                  } else if (isSelected) {
+                    rowCls = 'border-rose-400 bg-rose-50 text-rose-900';
+                    circleCls = 'border-rose-500 bg-rose-500 text-white';
+                  } else {
+                    rowCls = 'border-slate-200 bg-white text-slate-400';
+                    circleCls = 'border-slate-200 bg-slate-50 text-slate-400';
+                  }
                 } else if (isSelected) {
-                  cls = 'border-[#196eef] bg-[#eef6ff] text-[#1155c7] font-semibold';
+                  rowCls = 'border-[#196eef] bg-[#eef6ff] text-[#1155c7] font-semibold';
+                  circleCls = 'border-[#196eef] bg-[#196eef] text-white';
                 }
+
                 return (
                   <button
-                    key={letter}
+                    key={displayLetter}
                     type="button"
                     disabled={retestRevealed}
-                    onClick={() => setRetestChoice(letter)}
-                    className={`rounded-xl border px-3.5 py-2.5 text-left text-sm transition-colors ${cls}`}
+                    onClick={() => setRetestChoice(displayLetter)}
+                    className={`w-full flex items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm transition-colors ${rowCls}`}
                   >
-                    {label}
+                    <span
+                      className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-bold ${circleCls}`}
+                    >
+                      {displayLetter}
+                    </span>
+                    <span className="flex-1 leading-snug">
+                      {text || `Đáp án ${displayLetter}`}
+                    </span>
+                    {retestRevealed && isCorrect && (
+                      <Check className="h-4 w-4 text-emerald-600 shrink-0" />
+                    )}
+                    {retestRevealed && isSelected && !isCorrect && (
+                      <X className="h-4 w-4 text-rose-600 shrink-0" />
+                    )}
                   </button>
                 );
               })}
             </div>
 
             {!retestRevealed ? (
-              <div className="flex justify-end">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <span className="text-xs text-slate-400">
+                  Mẹo: Dùng phím A–D (hoặc 1–4) để chọn, Enter để kiểm tra.
+                </span>
                 <button
                   type="button"
                   onClick={() => setRetestRevealed(true)}
@@ -392,27 +620,67 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
               </div>
             ) : (
               <div className="space-y-4 pt-4 border-t border-slate-200/80 animate-pop-in">
-                <div className="text-sm">
-                  <p className="font-semibold text-slate-900">
-                    Đáp án đúng: <span className="text-emerald-700">{activeRetest.err.correctAnswer}</span>{' '}
-                    <span className="font-normal text-slate-500">(Lần đầu bạn chọn {activeRetest.err.myAnswer})</span>
+                <div
+                  className={`rounded-xl border p-4 text-sm space-y-2 ${
+                    selectedOrigLetter === null
+                      ? 'border-slate-200 bg-slate-50'
+                      : isPickCorrect
+                      ? 'border-emerald-300 bg-emerald-50/70'
+                      : 'border-rose-300 bg-rose-50/70'
+                  }`}
+                >
+                  <p className="font-bold text-slate-900">
+                    {selectedOrigLetter === null
+                      ? `Đáp án đúng: ${correctDisplayLetter}`
+                      : isPickCorrect
+                      ? `Chính xác! Đáp án đúng là ${correctDisplayLetter}`
+                      : `Chưa đúng — bạn chọn ${retestChoice}, đáp án đúng là ${correctDisplayLetter}`}
+                    {shuffleOptions &&
+                      activeRetest.err.kind === 'Reading' &&
+                      correctDisplayLetter !== activeRetest.err.correctAnswer && (
+                        <span className="ml-2 text-xs font-medium text-[#4c1d95]">
+                          (gốc: {activeRetest.err.correctAnswer})
+                        </span>
+                      )}
                   </p>
-                  <p className="mt-2 text-slate-700 leading-relaxed">{activeRetest.err.analysis}</p>
-                  <p className="mt-2 text-emerald-800 font-medium">Chiến lược: {activeRetest.err.solution}</p>
+                  <p className="text-xs text-slate-600">
+                    Lần đầu bạn từng chọn:{' '}
+                    <strong className="font-semibold text-rose-700">{activeRetest.err.myAnswer}</strong>
+                  </p>
+                  {activeRetest.err.evidence && (
+                    <p className="text-slate-800 leading-relaxed">
+                      <strong className="font-semibold text-[#1155c7]">Bằng chứng: </strong>
+                      {activeRetest.err.evidence}
+                    </p>
+                  )}
+                  {activeRetest.err.analysis && (
+                    <p className="text-slate-700 leading-relaxed">{activeRetest.err.analysis}</p>
+                  )}
+                  {activeRetest.err.solution && (
+                    <p className="text-emerald-800 font-medium">Chiến lược: {activeRetest.err.solution}</p>
+                  )}
                 </div>
 
                 <div className="flex flex-wrap items-center justify-end gap-2.5">
                   <button
                     type="button"
                     onClick={() => handleCompleteRetest(false)}
-                    className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-100 transition-colors"
+                    className={`rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
+                      selectedOrigLetter !== null && !isPickCorrect
+                        ? 'bg-rose-600 text-white hover:bg-rose-700'
+                        : 'border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
+                    }`}
                   >
                     Vẫn sai / Cần ôn lại
                   </button>
                   <button
                     type="button"
                     onClick={() => handleCompleteRetest(true)}
-                    className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 transition-colors"
+                    className={`rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
+                      isPickCorrect
+                        ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                        : 'border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                    }`}
                   >
                     Đã hiểu &amp; làm đúng ✓
                   </button>

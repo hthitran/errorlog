@@ -46,27 +46,21 @@
   image-rendering: crisp-edges;
 }
 
-/* Crisp frosted aquarium glass surfaces */
+/* Crisp solid opaque panels (no see-through over ocean background) */
 .glass-panel {
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: #ffffff;
   border: 1px solid rgba(25, 110, 239, 0.14);
   box-shadow: 0 8px 28px -12px rgba(17, 85, 199, 0.14);
 }
 
 .glass-panel-strong {
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: #ffffff;
   border: 1px solid rgba(25, 110, 239, 0.16);
   box-shadow: 0 10px 32px -12px rgba(17, 85, 199, 0.18);
 }
 
 .glass-sidebar {
-  background: rgba(255, 255, 255, 0.86);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: #ffffff;
   border: 1px solid rgba(25, 110, 239, 0.15);
   box-shadow: 0 12px 32px -14px rgba(17, 85, 199, 0.16);
 }

@@ -158,6 +158,7 @@ export interface PracticeLogEntry {
   part: PracticeScope;
   questionsPracticed: number;
   wrongCount: number; // optional wrong count not yet individually logged
+  durationMinutes?: number; // optional real practice duration in minutes
   notes?: string;
 }
 

@@ -153,9 +153,9 @@ export const VocabBankView: React.FC<VocabBankViewProps> = ({
       <section className="glass-panel rounded-2xl p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h1 className="font-borel text-2xl sm:text-[26px] text-[#1155c7]">03. Kho từ vựng &amp; Paraphrase Bank</h1>
+            <h1 className="font-borel text-2xl sm:text-[26px] text-[#1155c7]">03. Kho từ vựng</h1>
             <p className="text-sm text-slate-600 mt-0.5">
-              Học từ theo cụm collocation, word family, mẹo nhớ và đồng bộ tự động với Flashcards
+              Lưu từ vựng, cụm từ, họ từ và mẹo nhớ — tự động đồng bộ sang thẻ ghi nhớ
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -190,7 +190,7 @@ export const VocabBankView: React.FC<VocabBankViewProps> = ({
                   <span>
                     {unitFilter !== 'ALL' && unitFilter !== 'UNASSIGNED'
                       ? `Ôn ${unitFilter.split('·')[0].trim()}`
-                      : `Ôn Flashcard (${dueCount.toLocaleString('vi-VN')})`}
+                      : `Ôn tập (${dueCount.toLocaleString('vi-VN')})`}
                   </span>
                 </button>
                 <button
@@ -217,7 +217,7 @@ export const VocabBankView: React.FC<VocabBankViewProps> = ({
                   className="inline-flex items-center gap-1.5 rounded-xl bg-[#196eef] px-3.5 py-2 text-sm font-semibold text-white hover:bg-[#1155c7] transition-colors whitespace-nowrap shrink-0"
                 >
                   <Plus className="h-4 w-4" />
-                  <span>Thêm cặp paraphrase</span>
+                  <span>Thêm cặp từ</span>
                 </button>
               </>
             )}
@@ -505,7 +505,7 @@ export const VocabBankView: React.FC<VocabBankViewProps> = ({
                                   </div>
                                 </div>
                                 <div>
-                                  <div className="text-xs font-semibold text-[#e86007]">Mẹo nhớ siêu tốc (Mnemonic)</div>
+                                  <div className="text-xs font-semibold text-[#e86007]">Mẹo nhớ siêu tốc</div>
                                   <p className="mt-1 text-slate-800">{v.mnemonic || 'Bấm nút Sửa để thêm mẹo liên tưởng riêng của bạn.'}</p>
                                 </div>
                               </div>
@@ -563,8 +563,8 @@ export const VocabBankView: React.FC<VocabBankViewProps> = ({
             <table className="w-full text-left border-collapse text-sm">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-semibold text-slate-500">
-                  <th className="py-3 pl-5 pr-3 whitespace-nowrap">Cách nói trong bài / audio</th>
-                  <th className="py-3 px-3 whitespace-nowrap">Diễn đạt tương đương (Paraphrase)</th>
+                  <th className="py-3 pl-5 pr-3 whitespace-nowrap">Cách nói trong bài</th>
+                  <th className="py-3 px-3 whitespace-nowrap">Diễn đạt tương đương</th>
                   <th className="py-3 px-3 whitespace-nowrap">Ngữ cảnh ví dụ</th>
                   <th className="py-3 px-3 whitespace-nowrap">Part</th>
                   <th className="py-3 pl-3 pr-5 text-right whitespace-nowrap">Xóa</th>

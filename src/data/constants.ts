@@ -29,6 +29,7 @@ export const TOEIC_TEST_SETS = [
   'ETS 2023',
   'ETS 2024',
   'ETS 2026',
+  'ETS 2027',
   'YBM VOL 1',
   'YBM VOL 2',
   'SINAGONG 850',
@@ -74,7 +75,7 @@ export const LISTENING_CATEGORIES: { name: string; vi: string; type: 'knowledge'
 ];
 
 export const LISTENING_PART_QUESTION_TYPES: Record<ListeningPart, string[]> = {
-  'Part 1': ['Hành động (Action)', 'Vị trí (Location)', 'Trạng thái (State)', 'Chủ thể (Subject)', 'Bị động (Passive)'],
+  'Part 1': ['Hành động', 'Vị trí', 'Trạng thái', 'Chủ thể', 'Bị động'],
   'Part 2': ['WH-question', 'Yes/No question', 'Câu hỏi lựa chọn', 'Câu hỏi gián tiếp', 'Câu trả lời gián tiếp', 'Câu hỏi đuôi / Trần thuật'],
   'Part 3': ['Main idea', 'Purpose', 'Detail', 'Inference', 'Next action', 'Graphic', 'Speaker intent'],
   'Part 4': ['Announcement', 'Advertisement', 'News report', 'Recorded message', 'Talk / Speech', 'Graphic'],
@@ -216,10 +217,10 @@ export const REVIEW_OFFSETS = {
 } as const;
 
 export const REVIEW_STAGE_INFO = [
-  { key: 'r1' as const, day: 'Day 1', title: 'Ôn lần 1', desc: 'Làm lại câu sai mà không xem đáp án.' },
-  { key: 'r2' as const, day: 'Day 3', title: 'Ôn lần 2', desc: 'Làm câu tương tự để kiểm tra khả năng vận dụng.' },
-  { key: 'r3' as const, day: 'Day 7', title: 'Ôn lần 3', desc: 'Kiểm tra lại kiến thức trong ngữ cảnh khác.' },
-  { key: 'r4' as const, day: 'Day 14', title: 'Chốt lần 4', desc: 'Đánh giá xem lỗi đã thực sự được khắc phục chưa.' },
+  { key: 'r1' as const, day: 'Ngày 1', title: 'Ôn lần 1', desc: 'Làm lại câu sai mà không xem đáp án hay bản chép lời.' },
+  { key: 'r2' as const, day: 'Ngày 3', title: 'Ôn lần 2', desc: 'Làm lại với đáp án đã xáo trộn hoặc nghe lại file gốc để tránh nhớ vẹt.' },
+  { key: 'r3' as const, day: 'Ngày 7', title: 'Ôn lần 3', desc: 'Kiểm tra phản xạ sau 1 tuần và tự giải thích nhanh lý do chọn.' },
+  { key: 'r4' as const, day: 'Ngày 14', title: 'Chốt lần 4', desc: 'Xác nhận lỗi đã thực sự được khắc phục và không còn lặp lại.' },
 ];
 
 export function isKnowledgeCategory(category: string): boolean {

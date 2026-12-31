@@ -78,7 +78,7 @@ export const GrammarBankView: React.FC<GrammarBankViewProps> = ({
       <section className="glass-panel rounded-2xl p-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="font-borel text-2xl sm:text-[26px] text-[#1155c7]">04. Kho ngữ pháp &amp; kiến thức (12 nhóm)</h1>
+            <h1 className="font-borel text-2xl sm:text-[26px] text-[#1155c7]">04. Kho ngữ pháp</h1>
             <p className="text-sm text-slate-600 mt-0.5">
               Hệ thống hóa công thức, lỗi sai hay gặp, tiến độ luyện tập và làm câu hỏi kiểm tra nhanh
             </p>
@@ -113,7 +113,7 @@ export const GrammarBankView: React.FC<GrammarBankViewProps> = ({
             <option value="ALL">Tất cả 12 nhóm ngữ pháp</option>
             {GRAMMAR_TOPICS.map((t, i) => (
               <option key={t.name} value={t.name}>
-                {i + 1}. {t.name} ({t.vi})
+                {i + 1}. {t.vi}
               </option>
             ))}
           </select>

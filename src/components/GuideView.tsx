@@ -21,73 +21,73 @@ interface GuideViewProps {
 }
 
 const SANDBOX_STEPS = [
-  { id: 'step-practice', num: 1, title: 'Ghi Practice Log' },
+  { id: 'step-practice', num: 1, title: 'Ghi nhật ký luyện' },
   { id: 'step-analyze', num: 2, title: 'Phân tích câu sai' },
   { id: 'step-vocab', num: 3, title: 'Lưu từ vựng' },
-  { id: 'step-flashcard', num: 4, title: 'Lật Flashcard' },
-  { id: 'step-review', num: 5, title: 'Chốt Review D1–D14' },
+  { id: 'step-flashcard', num: 4, title: 'Lật thẻ nhớ' },
+  { id: 'step-review', num: 5, title: 'Chốt ôn tập' },
 ] as const;
 
 const FIVE_QUESTIONS = [
-  { q: 'Mình thường sai ở dạng câu hỏi nào?', where: 'Xem biểu đồ Accuracy theo Part & bảng Pivot ở Tổng quan.' },
-  { q: 'Mình sai vì thiếu kiến thức hay kỹ năng làm bài?', where: 'Xem thanh Bản chất lỗi sai (Kiến thức vs Kỹ năng) ở Tổng quan.' },
-  { q: 'Mình đã hiểu bản chất lỗi sai chưa?', where: 'Điền cột Phân tích & Bằng chứng (Evidence) trong Sổ lỗi Listening/Reading.' },
-  { q: 'Lỗi nào đang lặp lại nhiều lần?', where: 'Xem Top 5 lỗi thường gặp & bộ lọc “Lặp lại (Recurring)” ở Theo dõi ôn tập.' },
+  { q: 'Mình thường sai ở dạng câu hỏi nào?', where: 'Xem biểu đồ độ chính xác theo từng phần ở Tổng quan.' },
+  { q: 'Mình sai vì thiếu kiến thức hay kỹ năng làm bài?', where: 'Xem thanh Bản chất lỗi sai ở Tổng quan.' },
+  { q: 'Mình đã hiểu bản chất lỗi sai chưa?', where: 'Điền cột Phân tích & Bằng chứng trong sổ lỗi Listening và Reading.' },
+  { q: 'Lỗi nào đang lặp lại nhiều lần?', where: 'Xem Top 5 lỗi thường gặp và bộ lọc “Lặp lại” ở Theo dõi ôn tập.' },
   { q: 'Mình cần làm gì để không mắc lại lỗi đó?', where: 'Theo sát mục Chiến lược xử lý & Kế hoạch hành động cá nhân mỗi ngày.' },
 ];
 
 const DAILY_ROUTINE = [
-  { time: 'Sáng · 5 phút', title: 'Ôn Flashcards đến hạn', desc: 'Lật thẻ, nghe phát âm US/UK và chấm 1–4. Hệ thống sẽ chỉ hiện lại từ bạn sắp quên.' },
-  { time: 'Chiều · 5 phút', title: 'Ghi Practice Log & 3–5 câu sai vừa làm đề', desc: 'Ghi tổng số câu lên lịch Practice Log, phân tích nhanh câu sai và đẩy từ mới sang Kho từ vựng.' },
-  { time: 'Tối · 5 phút', title: 'Chốt Theo dõi ôn tập (D1–D3–D7–D14)', desc: 'Dùng chế độ “Kiểm tra ẩn đáp án” cho câu đến hạn để đảm bảo không còn mắc bẫy cũ.' },
+  { time: 'Sáng · 5 phút', title: 'Ôn thẻ ghi nhớ đến hạn', desc: 'Lật thẻ, nghe phát âm Anh–Mỹ / Anh–Anh và chấm 1–4. Hệ thống sẽ chỉ hiện lại từ bạn sắp quên.' },
+  { time: 'Chiều · 5 phút', title: 'Ghi nhật ký & 3–5 câu sai vừa làm đề', desc: 'Ghi tổng số câu lên lịch luyện tập, phân tích nhanh câu sai và đẩy từ mới sang Kho từ vựng.' },
+  { time: 'Tối · 5 phút', title: 'Chốt Theo dõi ôn tập', desc: 'Dùng chế độ “Kiểm tra ẩn đáp án” cho câu đến hạn để đảm bảo không còn mắc bẫy cũ.' },
 ];
 
 const MODULE_GUIDES: { num: string; title: string; desc: string; tip: string; tab: NavTab }[] = [
   {
     num: '00',
-    title: 'Tổng quan & Practice Log',
-    desc: 'Theo dõi lịch luyện đề hàng ngày (Practice Log), tự động tính % chính xác từng Part, phân tách lỗi kiến thức và kỹ năng.',
+    title: 'Tổng quan',
+    desc: 'Theo dõi lịch luyện đề hàng ngày, tự động tính % chính xác từng phần, phân tách lỗi kiến thức và kỹ năng.',
     tip: 'Chọn ngày trên lịch để ghi buổi luyện theo bộ đề (ETS, YBM, SINAGONG hoặc tự nhập).',
     tab: 'dashboard',
   },
   {
     num: '01',
-    title: 'Lỗi Listening (Part 1–4)',
-    desc: 'Lưu đầy đủ Transcript, Evidence (câu quyết định đáp án), Paraphrase và phân loại 12 nguyên nhân nghe sai (nối âm, âm yếu, nhiễu...).',
+    title: 'Listening',
+    desc: 'Lưu đầy đủ lời thoại, bằng chứng, diễn đạt tương đương và phân loại 12 nguyên nhân nghe sai (nối âm, âm yếu, nhiễu...).',
     tip: 'Bấm nút “Chậm 0.7x” rồi nghe lại 1.0x để tai quen với chỗ nối âm bạn vừa bỏ lỡ.',
     tab: 'listening',
   },
   {
     num: '02',
-    title: 'Lỗi Reading (Part 5–7)',
+    title: 'Reading',
     desc: 'Chia rõ 4 nhóm lớn: Từ vựng, Ngữ pháp, Đọc hiểu và Kỹ năng làm bài. Có thể lưu kèm 4 đáp án A/B/C/D cho câu Part 5.',
     tip: 'Sau khi phân tích xong, bấm “Lưu ngữ pháp” để gom công thức hay sai vào Kho ngữ pháp.',
     tab: 'reading',
   },
   {
     num: '03',
-    title: 'Kho từ vựng & Paraphrase Bank',
-    desc: 'Tự lưu các từ vựng rút ra từ lỗi sai kèm IPA, Collocation, Synonym, Word Family và Mẹo nhớ gốc từ (Mnemonic).',
-    tip: 'Bật nút “Ẩn nghĩa để tự nhớ” để biến bảng từ vựng thành bài kiểm tra active recall siêu nhanh.',
+    title: 'Kho từ vựng',
+    desc: 'Tự lưu các từ vựng rút ra từ lỗi sai kèm phiên âm, cụm từ, từ đồng nghĩa, họ từ và mẹo nhớ gốc từ.',
+    tip: 'Bật nút “Ẩn nghĩa để tự nhớ” để biến bảng từ vựng thành bài kiểm tra tự nhớ siêu nhanh.',
     tab: 'vocab',
   },
   {
     num: '04',
-    title: 'Kho ngữ pháp (12 nhóm)',
-    desc: 'Hệ thống hóa 12 chuyên đề ngữ pháp cốt lõi TOEIC kèm lỗi hay nhầm, tiến độ luyện tập và mini-quiz tự kiểm tra.',
-    tip: 'Trả lời đúng mini-quiz sẽ tự động cộng +1 vào tiến độ luyện tập của chủ điểm đó.',
+    title: 'Kho ngữ pháp',
+    desc: 'Hệ thống hóa 12 chuyên đề ngữ pháp cốt lõi kèm lỗi hay nhầm, tiến độ luyện tập và câu hỏi tự kiểm tra.',
+    tip: 'Trả lời đúng câu hỏi nhanh sẽ tự động cộng +1 vào tiến độ luyện tập của chủ điểm đó.',
     tab: 'grammar',
   },
   {
     num: '05',
-    title: 'Theo dõi ôn tập (Review Tracker)',
-    desc: 'Mỗi lỗi mới bạn ghi sẽ tự động lên lịch ôn 4 mốc: Day 1 (làm lại), Day 3 (câu tương tự), Day 7 (ngữ cảnh khác), Day 14 (chốt).',
+    title: 'Theo dõi ôn tập',
+    desc: 'Mỗi lỗi mới bạn ghi sẽ tự động lên lịch ôn 4 mốc: Ngày 1 (làm lại ẩn đáp án), Ngày 3 (xáo đáp án / nghe lại), Ngày 7 (tự giải thích lại), Ngày 14 (chốt kết quả).',
     tip: 'Qua đủ 4 mốc Đúng (✓) lỗi tự chuyển “Đã khắc phục” kèm pháo hoa pixel.',
     tab: 'review',
   },
   {
     num: '06',
-    title: 'Flashcards & Luyện nhớ',
+    title: 'Flashcards',
     desc: 'Gồm 4 chế độ: Lật thẻ, Điền từ, Ghép thẻ Paraphrase và Nghe chọn nghĩa từ chính những từ bạn đã tự nhập.',
     tip: '1 = Quên (nhắc lại ngay trong phiên), 2 = Khó, 3 = Nhớ tốt, 4 = Rất dễ (giãn ngày dài hơn).',
     tab: 'flashcards',
@@ -356,9 +356,9 @@ export const GuideView: React.FC<GuideViewProps> = ({
                     onChange={(e) => setSbCause(e.target.value)}
                     className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#196eef] focus:outline-none"
                   >
-                    <option value="Paraphrasing">Paraphrasing — Không nhận ra diễn đạt tương đương</option>
-                    <option value="Distractor">Distractor — Bị đánh lừa bởi từ khóa giống audio</option>
-                    <option value="Linking Sounds">Linking Sounds — Không nghe rõ nối âm</option>
+                    <option value="Paraphrasing">Không nhận ra diễn đạt tương đương</option>
+                    <option value="Distractor">Bị đánh lừa bởi từ khóa giống bài nghe</option>
+                    <option value="Linking Sounds">Không nghe rõ nối âm</option>
                   </select>
                 </div>
                 <div>
@@ -436,7 +436,7 @@ export const GuideView: React.FC<GuideViewProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">Mẹo nhớ gốc từ (Mnemonic)</label>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">Mẹo nhớ gốc từ</label>
                   <input
                     type="text"
                     value={sbVocabMnemonic}
@@ -575,10 +575,10 @@ export const GuideView: React.FC<GuideViewProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="text-base font-bold text-slate-900">
-                    Bước 5: Kiểm tra lại câu sai cũ &amp; đánh dấu R1 (Day 1)
+                    Bước 5: Kiểm tra lại câu sai cũ &amp; đánh dấu ngày 1
                   </h3>
                   <p className="text-xs text-slate-600 mt-0.5">
-                    Bấm ẩn/hiện đáp án để tự nhẩm lại, rồi bấm ô <strong>R1 (D1)</strong> để chốt Đúng (✓).
+                    Bấm ẩn/hiện đáp án để tự nhẩm lại, rồi bấm ô <strong>Ngày 1</strong> để chốt Đúng (✓).
                   </p>
                 </div>
                 <button
@@ -650,7 +650,7 @@ export const GuideView: React.FC<GuideViewProps> = ({
                       onClick={() => onNavigate('dashboard')}
                       className="rounded-xl bg-[#196eef] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1155c7] transition-colors"
                     >
-                      Mở Tổng quan &amp; Practice Log
+                      Mở Tổng quan
                     </button>
                     <button
                       type="button"
@@ -734,10 +734,10 @@ export const GuideView: React.FC<GuideViewProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
           <div>
             <h2 className="font-borel text-xl text-slate-900">
-              Bí quyết ghi nhớ từ vựng bằng gốc từ (Mnemonic)
+              Bí quyết ghi nhớ từ vựng bằng gốc từ
             </h2>
             <p className="text-xs text-slate-600 mt-0.5">
-              Tập trung bóc tách tiền tố, gốc từ và hậu tố giúp bạn nhớ lâu và đoán nghĩa cả họ từ trong đề TOEIC.
+              Tập trung bóc tách tiền tố, gốc từ và hậu tố giúp bạn nhớ lâu và đoán nghĩa cả họ từ trong đề thi.
             </p>
           </div>
           <button
@@ -750,7 +750,7 @@ export const GuideView: React.FC<GuideViewProps> = ({
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           <div>
-            <div className="text-xs font-bold text-[#196eef]">01. Tiền tố (Prefix)</div>
+            <div className="text-xs font-bold text-[#196eef]">01. Tiền tố</div>
             <p className="mt-1 text-xs text-slate-600 leading-relaxed">
               Nhận biết tiền tố chỉ hướng hoặc thời gian: pre- (trước), post- (sau), re- (lại), dis- (lệch/không).
             </p>
@@ -759,7 +759,7 @@ export const GuideView: React.FC<GuideViewProps> = ({
             </p>
           </div>
           <div>
-            <div className="text-xs font-bold text-[#196eef]">02. Gốc từ (Root)</div>
+            <div className="text-xs font-bold text-[#196eef]">02. Gốc từ</div>
             <p className="mt-1 text-xs text-slate-600 leading-relaxed">
               Học 1 gốc từ Latin/Hy Lạp giúp suy ra nghĩa của nhiều từ công sở cùng gốc.
             </p>
@@ -768,9 +768,9 @@ export const GuideView: React.FC<GuideViewProps> = ({
             </p>
           </div>
           <div>
-            <div className="text-xs font-bold text-[#196eef]">03. Hậu tố từ loại (Suffix)</div>
+            <div className="text-xs font-bold text-[#196eef]">03. Hậu tố từ loại</div>
             <p className="mt-1 text-xs text-slate-600 leading-relaxed">
-              Nhìn đuôi từ xác định ngay N / V / Adj / Adv để xử lý nhanh câu Word Form Part 5.
+              Nhìn đuôi từ xác định ngay danh từ, động từ, tính từ hoặc trạng từ để xử lý nhanh Part 5.
             </p>
             <p className="mt-1.5 text-xs font-medium text-[#e86007]">
               renovate (v) → renovation (n) → renovated (adj).

@@ -33,6 +33,7 @@ import {
   Star,
   Table2,
   Target,
+  Timer,
   Trash2,
   TrendingUp,
 } from 'lucide-react';
@@ -46,11 +47,14 @@ import {
   READING_SCORE_TABLE,
 } from '../utils/scoreConversion';
 import { PixelFishMascot } from './PixelFishMascot';
+import { TopFishBannerCanvas } from './TopFishBannerCanvas';
 
 interface DashboardViewProps {
   state: AppState;
+  fishPaused?: boolean;
   onNavigate: (tab: NavTab) => void;
   onOpenPracticeModal: (date?: string) => void;
+  onOpenTimer?: () => void;
   onDeletePracticeLog: (id: string) => void;
   onUpdateTargetScore: (targetScore: number, targetListening?: number) => void;
   onOpenScoreModal: () => void;
@@ -83,8 +87,10 @@ function formatViShortDate(dateStr: string): string {
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
   state,
+  fishPaused = false,
   onNavigate,
   onOpenPracticeModal,
+  onOpenTimer,
   onDeletePracticeLog,
   onUpdateTargetScore,
   onOpenScoreModal,
@@ -322,6 +328,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   const selectedDayLogs = logsByDate.get(selectedDate) || [];
   const selectedDayTotal = selectedDayLogs.reduce((sum, l) => sum + l.questionsPracticed, 0);
+  const selectedDayMinutes = selectedDayLogs.reduce((sum, l) => sum + (l.durationMinutes || 0), 0);
 
   const shiftMonth = (delta: number) => {
     setViewMonth((prev) => {
@@ -358,54 +365,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       : 50;
   const readingPct = 100 - listeningPct;
 
-  const cycleSteps = [
-    {
-      label: 'Identify',
-      vi: 'Nhận diện',
-      count: analytics.totalLoggedErrors,
-      tab: 'listening' as NavTab,
-      dotCls: 'bg-[#196eef]',
-      countCls: 'text-[#196eef]',
-      hoverCls: 'hover:bg-[#eef6ff]',
-    },
-    {
-      label: 'Analyze',
-      vi: 'Phân tích',
-      count: analytics.unresolvedCount,
-      tab: 'reading' as NavTab,
-      dotCls: 'bg-[#BCA4FF]',
-      countCls: 'text-[#5b21b6]',
-      hoverCls: 'hover:bg-[#BCA4FF]/18',
-    },
-    {
-      label: 'Categorize',
-      vi: 'Phân loại',
-      count: analytics.topCategories.length,
-      tab: 'categories' as NavTab,
-      dotCls: 'bg-[#F4A7D2]',
-      countCls: 'text-[#9d174d]',
-      hoverCls: 'hover:bg-[#F4A7D2]/20',
-    },
-    {
-      label: 'Review',
-      vi: 'Ôn tập',
-      count: analytics.dueReviewsCount,
-      tab: 'review' as NavTab,
-      dotCls: 'bg-[#FEF08A] ring-1 ring-amber-400',
-      countCls: 'text-[#854d0e]',
-      hoverCls: 'hover:bg-[#FEF08A]/45',
-    },
-    {
-      label: 'Improve',
-      vi: 'Khắc phục',
-      count: analytics.resolvedCount,
-      tab: 'flashcards' as NavTab,
-      dotCls: 'bg-[#2EAD7B]',
-      countCls: 'text-[#197a54]',
-      hoverCls: 'hover:bg-[#2EAD7B]/12',
-    },
-  ];
-
   const getPartBarColor = (acc: number) => {
     if (acc >= 85) return '#2EAD7B';
     if (acc >= 72) return '#196eef';
@@ -424,7 +383,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="bg-[#2EAD7B]" />
           <div className="bg-[#ff7b1c]" />
         </div>
-        <div className="p-6">
+        <div className="relative overflow-hidden">
+          <TopFishBannerCanvas paused={fishPaused} />
+          <div className="relative z-10 p-6">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-4">
             <PixelFishMascot
@@ -435,7 +396,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <h1 className="font-borel text-2xl sm:text-3xl text-[#1155c7] text-balance pt-1">
                 Chào bạn, cùng bơi qua mọi câu sai nhé!
               </h1>
-              <p className="text-sm text-slate-600 mt-0.5">
+              <p className="text-sm text-slate-700 mt-0.5 font-medium">
                 Hôm nay bạn có{' '}
                 <strong className="font-semibold text-slate-900 tabular-nums">
                   {analytics.dueVocabCount} từ vựng
@@ -479,31 +440,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </button>
           </div>
         </div>
-
-        {/* 5-step Identify -> Improve strip */}
-        <div className="mt-6 pt-5 border-t border-slate-200/80 grid grid-cols-2 sm:grid-cols-5 gap-3">
-          {cycleSteps.map((step, idx) => (
-            <button
-              key={step.label}
-              type="button"
-              onClick={() => onNavigate(step.tab)}
-              className={`group flex items-center justify-between text-left rounded-xl px-3 py-2 transition-colors ${step.hoverCls}`}
-            >
-              <div>
-                <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
-                  <span className={`inline-block h-2 w-2 rounded-full ${step.dotCls}`} aria-hidden="true" />
-                  <span>
-                    {idx + 1}. {step.vi}
-                  </span>
-                </div>
-                <div className="text-sm font-semibold text-slate-900 group-hover:text-[#196eef] transition-colors mt-0.5">
-                  {step.label}
-                </div>
-              </div>
-              <span className={`text-lg font-bold tabular-nums ${step.countCls}`}>{step.count}</span>
-            </button>
-          ))}
-        </div>
+          </div>
         </div>
       </section>
 
@@ -574,7 +511,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </section>
 
         {/* Compact Cute Target Score Card */}
-        <section className="glass-panel rounded-2xl overflow-hidden border-2 border-[#BCA4FF] bg-[#FEF08A]/25 lg:col-span-4 flex flex-col">
+        <section className="rounded-2xl overflow-hidden border-2 border-[#BCA4FF] bg-[#fef9c3] shadow-[0_8px_28px_-12px_rgba(17,85,199,0.14)] lg:col-span-4 flex flex-col">
           <div className="grid grid-cols-4 h-1.5 w-full shrink-0">
             <div className="bg-[#FEF08A]" />
             <div className="bg-[#F4A7D2]" />
@@ -647,7 +584,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
           ) : (
             <form
-              className="p-4 flex-1 flex flex-col justify-between gap-2.5 bg-white/95"
+              className="p-4 flex-1 flex flex-col justify-between gap-2.5 bg-white"
               onSubmit={(e) => {
                 e.preventDefault();
                 handleSaveTarget();
@@ -744,7 +681,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <Award className="h-4.5 w-4.5" />
               </span>
               <h2 className="font-borel text-xl sm:text-2xl text-[#4c1d95]">
-                Theo dõi điểm luyện Full Test
+                Full Test
               </h2>
             </div>
           </div>
@@ -781,8 +718,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="overflow-hidden rounded-xl border border-[#F4A7D2] bg-white">
                 <div className="bg-[#F4A7D2]/30 px-3 py-2 text-xs font-bold text-[#831843] flex justify-between">
-                  <span>LISTENING (Số câu đúng)</span>
-                  <span>Điểm quy đổi</span>
+                  <span>Listening</span>
+                  <span>Scaled Score</span>
                 </div>
                 <div className="max-h-60 overflow-y-auto divide-y divide-[#F4A7D2]/25 text-xs tabular-nums">
                   {LISTENING_SCORE_TABLE.map((row) => (
@@ -800,8 +737,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
               <div className="overflow-hidden rounded-xl border border-[#2EAD7B]/60 bg-white">
                 <div className="bg-[#2EAD7B]/15 px-3 py-2 text-xs font-bold text-[#14532d] flex justify-between">
-                  <span>READING (Số câu đúng)</span>
-                  <span>Điểm quy đổi</span>
+                  <span>Reading</span>
+                  <span>Scaled Score</span>
                 </div>
                 <div className="max-h-60 overflow-y-auto divide-y divide-[#2EAD7B]/15 text-xs tabular-nums">
                   {READING_SCORE_TABLE.map((row) => (
@@ -842,9 +779,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             {/* 4 Score Summary Cards */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 tabular-nums">
               <div className="rounded-xl border border-[#BCA4FF] bg-[#BCA4FF]/20 p-3.5">
-                <div className="text-xs font-medium text-[#4c1d95]">Điểm cao nhất (PB)</div>
+                <div className="text-xs font-medium text-[#4c1d95]">Điểm cao nhất</div>
                 <div className="mt-1 text-2xl font-extrabold text-[#4c1d95]">~{scoreSummary.bestTotal}</div>
-                <div className="text-[11px] text-[#5b21b6]">trên {scoredTestsChronological.length} đề Full Test</div>
+                <div className="text-[11px] text-[#5b21b6]">trên {scoredTestsChronological.length} bài thi thử</div>
               </div>
               <div className="rounded-xl border border-amber-300 bg-[#FEF08A]/70 p-3.5">
                 <div className="text-xs font-medium text-[#713f12]">Lần gần nhất</div>
@@ -864,7 +801,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
 
             {/* Chart (Solid fills, zero gradients) */}
-            <div className="rounded-2xl border border-slate-200/80 bg-white/85 p-4">
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-4">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <span className="text-xs font-semibold text-slate-700">
                   Biểu đồ biến động điểm qua từng lần luyện Full Test
@@ -1040,10 +977,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div>
             <div className="flex items-center gap-2">
               <CalendarDays className="h-5 w-5 text-[#196eef]" />
-              <h2 className="font-borel text-xl sm:text-2xl text-[#1155c7]">Practice Log · Lịch luyện đề hàng ngày</h2>
+              <h2 className="font-borel text-xl sm:text-2xl text-[#1155c7]">Practice Log</h2>
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
-              Bấm vào từng ngày để xem bộ đề đã làm hoặc ghi nhanh số câu luyện tập — hệ thống tự đồng bộ vào các Part.
+              Bấm vào từng ngày để xem bộ đề đã làm hoặc ghi nhanh số câu luyện tập.
             </p>
           </div>
 
@@ -1069,6 +1006,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <ChevronRight className="h-4 w-4" />
               </button>
             </div>
+            {onOpenTimer && (
+              <button
+                type="button"
+                onClick={onOpenTimer}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#2EAD7B]/40 bg-[#eafaf3] px-3 py-2 text-xs font-semibold text-[#197a54] hover:bg-[#d5f5e7] transition-colors whitespace-nowrap shrink-0"
+              >
+                <Timer className="h-3.5 w-3.5" />
+                <span>Tập trung luyện đề</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={jumpToToday}
@@ -1136,7 +1083,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 const isSelected = cell.dateStr === selectedDate;
 
                 let toneCls =
-                  'bg-white/80 border-slate-200/80 text-slate-700 hover:border-[#196eef]/40';
+                  'bg-white border-slate-200/80 text-slate-700 hover:border-[#196eef]/40';
                 let countCls = 'text-[#1155c7]';
                 let subCls = 'text-slate-500';
 
@@ -1231,7 +1178,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   </h3>
                 </div>
                 <span className="text-sm font-bold text-[#196eef] tabular-nums whitespace-nowrap shrink-0">
-                  {selectedDayTotal} câu
+                  {selectedDayTotal} câu{selectedDayMinutes > 0 ? ` · ${selectedDayMinutes}p` : ''}
                 </span>
               </div>
 
@@ -1262,6 +1209,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           </strong>
                           {log.wrongCount > 0 && (
                             <span className="text-[#e86007]"> · {log.wrongCount} sai</span>
+                          )}
+                          {log.durationMinutes && log.durationMinutes > 0 && (
+                            <span className="text-[#197a54] font-medium">
+                              {' '}· {log.durationMinutes}p (~{Math.round((log.durationMinutes * 60) / Math.max(1, log.questionsPracticed))}s/câu)
+                            </span>
                           )}
                         </div>
                         {log.notes && (
@@ -1587,9 +1539,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       {/* Pivot Matrix: Part x Top 5 Error Categories */}
       {analytics.pivotColumns.length > 0 && (
         <section className="glass-panel rounded-2xl p-6">
-          <h2 className="font-borel text-xl text-slate-900">Bảng Pivot: Part × Nguyên nhân phổ biến</h2>
+          <h2 className="font-borel text-xl text-slate-900">Bảng thống kê theo phần và nguyên nhân</h2>
           <p className="text-xs text-slate-500 mt-0.5 mb-4">
-            Nhìn nhanh nhóm lỗi nào đang tập trung nhiều nhất ở từng Part
+            Nhìn nhanh nhóm lỗi nào đang tập trung nhiều nhất ở từng phần
           </p>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-sm">

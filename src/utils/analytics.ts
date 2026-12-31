@@ -284,18 +284,76 @@ export function computeDashboardAnalytics(state: AppState): DashboardAnalytics {
     });
   }
 
+  const practiceLogs = state.practiceLogs ?? [];
+
+  const getTimedPace = (scope: PracticeScope) => {
+    const timed = practiceLogs.filter(
+      (l) => l.part === scope && l.durationMinutes && l.durationMinutes > 0 && l.questionsPracticed > 0
+    );
+    if (timed.length === 0) return null;
+    const totalSec = timed.reduce((sum, l) => sum + (l.durationMinutes || 0) * 60, 0);
+    const totalQ = timed.reduce((sum, l) => sum + l.questionsPracticed, 0);
+    if (totalQ <= 0) return null;
+    return {
+      sessions: timed.length,
+      avgSecPerQ: Math.round(totalSec / totalQ),
+      avgMinutes: Math.round((totalSec / 60) / timed.length),
+    };
+  };
+
   const p7Stat = accuracyByPart.find((p) => p.part === 'Part 7');
+  const p7Pace = getTimedPace('Part 7');
   const p7TimeCount = readingErrors.filter(
     (e) => e.part === 'Part 7' && (e.errorCategory === 'Time management' || e.errorCategory === 'Careless mistakes')
   ).length;
-  if ((p7Stat && p7Stat.accuracy < 72 && p7Stat.practiced > 0) || p7TimeCount >= 1) {
+  const p7Slow = p7Pace !== null && p7Pace.avgSecPerQ > 62; // benchmark ~55 min / 54 Qs (~61s/Q)
+  const p7LowAcc = Boolean(p7Stat && p7Stat.accuracy < 72 && p7Stat.practiced > 0);
+
+  if (p7LowAcc || p7Slow || p7TimeCount >= 1) {
+    if (p7Slow && p7LowAcc && p7Pace) {
+      patterns.push({
+        id: 'pat-p7-speed',
+        title: `Độ chính xác (${p7Stat?.accuracy ?? 0}%) & tốc độ Part 7 (~${p7Pace.avgSecPerQ} giây/câu) cần cải thiện`,
+        detail: `Trung bình ${p7Pace.sessions} buổi luyện Part 7 có bấm giờ đang chậm hơn mốc chuẩn (~61 giây/câu).`,
+        action: 'Tập trung đọc lướt câu hỏi trước khi scan đoạn văn và dùng Timer giữ mục tiêu 55 phút cho 54 câu.',
+        targetTab: 'reading',
+        priority: 'high',
+      });
+    } else if (p7Slow && p7Pace) {
+      patterns.push({
+        id: 'pat-p7-speed',
+        title: `Tốc độ Part 7 đang chậm hơn chuẩn (~${p7Pace.avgSecPerQ} giây/câu)`,
+        detail: `Dựa trên ${p7Pace.sessions} buổi luyện có ghi thời gian (mốc tham khảo khoảng 61 giây/câu, tức 55 phút/54 câu).`,
+        action: 'Giữ nhịp bấm giờ chặt chẽ hơn và đánh dấu tạm các câu khó để quay lại sau.',
+        targetTab: 'reading',
+        priority: 'medium',
+      });
+    } else {
+      const noTimingYet = p7Pace === null;
+      patterns.push({
+        id: 'pat-p7-speed',
+        title: `Độ chính xác Part 7 đang thấp (${p7Stat?.accuracy ?? 0}%)`,
+        detail: noTimingYet
+          ? 'Chưa có dữ liệu thời gian luyện Part 7 trong Practice Log nên hệ thống chưa đánh giá tốc độ làm bài.'
+          : `Tốc độ trung bình hiện đạt ~${p7Pace.avgSecPerQ} giây/câu (nằm trong mức ổn), chủ yếu cần cải thiện độ chính xác.`,
+        action: noTimingYet
+          ? 'Hãy dùng nút Tập trung luyện đề ở thanh trên cùng và ghi số phút vào Practice Log để theo dõi cả tốc độ thực tế.'
+          : 'Rà kỹ bằng chứng trong đoạn văn ở Sổ lỗi Reading để giảm bẫy đọc lướt và liên kết câu sai.',
+        targetTab: 'reading',
+        priority: 'high',
+      });
+    }
+  }
+
+  const p5Pace = getTimedPace('Part 5');
+  if (p5Pace !== null && p5Pace.avgSecPerQ > 25) {
     patterns.push({
-      id: 'pat-p7-speed',
-      title: `Tốc độ & độ chính xác Part 7 đang thấp (${p7Stat?.accuracy ?? 0}%)`,
-      detail: 'Phần cuối bài đọc thường chịu áp lực thời gian, dễ bỏ sót thông tin liên kết giữa các đoạn.',
-      action: 'Rút gọn thời gian Part 5 xuống dưới 12 phút để dành ít nhất 55 phút cho Part 7.',
-      targetTab: 'reading',
-      priority: 'high',
+      id: 'pat-p5-speed',
+      title: `Tốc độ Part 5 hơi chậm (~${p5Pace.avgSecPerQ} giây/câu)`,
+      detail: `Dựa trên ${p5Pace.sessions} buổi luyện Part 5 có ghi thời gian. Mốc chuẩn nên dưới 24 giây/câu (~12 phút/30 câu).`,
+      action: 'Luyện nhận diện nhanh cấu trúc từ loại & ngữ pháp trước khi dịch toàn bộ câu.',
+      targetTab: 'grammar',
+      priority: 'medium',
     });
   }
 
@@ -343,7 +401,7 @@ export function computeDashboardAnalytics(state: AppState): DashboardAnalytics {
   if (dueReviewsCount > 0) {
     autoActionTasks.push({
       id: 'auto-review',
-      text: `Kiểm tra lại ${dueReviewsCount} lỗi sai đến hạn trong Review Tracker.`,
+      text: `Kiểm tra lại ${dueReviewsCount} lỗi sai đến hạn trong Theo dõi ôn tập.`,
       done: completedAutoTaskIds.includes('auto-review'),
       isAuto: true,
       targetTab: 'review',
