@@ -658,7 +658,8 @@ export function App() {
         entry.part,
         entry.questionsPracticed,
         entry.wrongCount,
-        1
+        1,
+        entry.selectedParts
       );
       return {
         ...prev,
@@ -691,7 +692,8 @@ export function App() {
               found.part,
               found.questionsPracticed,
               found.wrongCount,
-              -1
+              -1,
+              found.selectedParts
             ),
           };
         });

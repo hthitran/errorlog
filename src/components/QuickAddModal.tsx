@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Award, HelpCircle, Loader2, RefreshCw, Sparkles, Volume2, X } from 'lucide-react';
+import { Award, Check, HelpCircle, Loader2, RefreshCw, Sparkles, Volume2, X } from 'lucide-react';
 import type {
   AnswerChoice,
   ErrorSeverity,
@@ -23,11 +23,11 @@ import {
   LISTENING_CATEGORIES,
   LISTENING_PART_QUESTION_TYPES,
   LISTENING_PARTS,
-  PRACTICE_SCOPE_OPTIONS,
   READING_CATEGORIES_BY_GROUP,
   READING_ERROR_GROUPS,
   READING_PART_QUESTION_TYPES,
   READING_PARTS,
+  TOEIC_PART_WEIGHTS,
   TOEIC_TEST_SETS,
 } from '../data/constants';
 import { getTodayStr } from '../utils/srs';
@@ -35,6 +35,7 @@ import { speakEnglish } from '../utils/speech';
 import { lookupFreeCambridgeUsIpa } from '../utils/freeIpa';
 import { lookupFreeRootMnemonic } from '../utils/freeMnemonic';
 import { calculateFullTestScore } from '../utils/scoreConversion';
+import { formatPracticePartsLabel, resolvePracticeTargetParts } from '../utils/analytics';
 import { RECOMMENDED_MINUTES_BY_SCOPE } from './PracticeTimerModal';
 
 const POS_OPTIONS = [
@@ -222,7 +223,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
     selectedPreset: 'ETS 2024' as string,
     customTestSet: '',
     testNo: '',
-    part: 'Full Test (L&R)' as PracticeScope,
+    selectedParts: [...ALL_PARTS] as ToeicPart[],
     questionsPracticed: 200,
     wrongCount: 0,
     durationMinutes: '' as string,
@@ -368,15 +369,15 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
     }
 
     const initScope = practiceInitialScope || 'Full Test (L&R)';
-    const initDefaultQ =
-      PRACTICE_SCOPE_OPTIONS.find((o) => o.value === initScope)?.defaultQuestions ?? 200;
+    const initParts = resolvePracticeTargetParts(initScope);
+    const initDefaultQ = initParts.reduce((sum, p) => sum + TOEIC_PART_WEIGHTS[p], 0);
     setPracticeTab('session');
     setPlForm({
       date: practiceInitialDate || getTodayStr(),
       selectedPreset: 'ETS 2024',
       customTestSet: '',
       testNo: '',
-      part: initScope,
+      selectedParts: initParts,
       questionsPracticed: initDefaultQ,
       wrongCount: 0,
       durationMinutes: practiceInitialDuration && practiceInitialDuration > 0 ? String(practiceInitialDuration) : '',
@@ -1264,11 +1265,33 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
               const questions = Math.max(1, Number(plForm.questionsPracticed) || 1);
               const wrong = Math.max(0, Math.min(questions, Number(plForm.wrongCount) || 0));
               const parsedDuration = Math.round(Number(plForm.durationMinutes));
+              const sortedParts = ALL_PARTS.filter((p) => plForm.selectedParts.includes(p));
+              if (sortedParts.length === 0) return;
+              const isFull = sortedParts.length === ALL_PARTS.length;
+              const isListeningAll =
+                sortedParts.length === LISTENING_PARTS.length &&
+                LISTENING_PARTS.every((p) => sortedParts.includes(p));
+              const isReadingAll =
+                sortedParts.length === READING_PARTS.length &&
+                READING_PARTS.every((p) => sortedParts.includes(p));
+              const derivedPart: PracticeScope = isFull
+                ? 'Full Test (L&R)'
+                : isListeningAll
+                ? 'Listening (P1–P4)'
+                : isReadingAll
+                ? 'Reading (P5–P7)'
+                : sortedParts[0];
+              const storeSelectedParts =
+                !isFull && !isListeningAll && !isReadingAll && sortedParts.length > 1
+                  ? sortedParts
+                  : undefined;
+
               onAddPracticeLog({
                 date: plForm.date,
                 testSet: resolvedSet,
                 testNo: plForm.testNo.trim() || undefined,
-                part: plForm.part,
+                part: derivedPart,
+                selectedParts: storeSelectedParts,
                 questionsPracticed: questions,
                 wrongCount: wrong,
                 durationMinutes: parsedDuration > 0 ? parsedDuration : undefined,
@@ -1334,116 +1357,204 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
               </div>
             )}
 
-            <div>
-              <label className={LABEL_CLS}>Phạm vi luyện *</label>
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                {PRACTICE_SCOPE_OPTIONS.map((opt) => {
-                  const active = plForm.part === opt.value;
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() =>
-                        setPlForm({
-                          ...plForm,
-                          part: opt.value,
-                          questionsPracticed: opt.defaultQuestions,
-                          wrongCount: Math.min(plForm.wrongCount, opt.defaultQuestions),
-                        })
-                      }
-                      className={`rounded-xl border px-2.5 py-2 text-left transition-colors ${
-                        active
-                          ? 'border-[#196eef] bg-[#eef6ff] text-[#1155c7]'
-                          : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
-                      }`}
-                    >
-                      <div className="text-xs font-semibold truncate">{opt.label}</div>
-                      <div className="text-[11px] text-slate-500 tabular-nums">{opt.defaultQuestions} câu</div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            {(() => {
+              const sortedParts = ALL_PARTS.filter((p) => plForm.selectedParts.includes(p));
+              const isFull = sortedParts.length === ALL_PARTS.length;
+              const isListeningAll =
+                sortedParts.length === LISTENING_PARTS.length &&
+                LISTENING_PARTS.every((p) => sortedParts.includes(p));
+              const isReadingAll =
+                sortedParts.length === READING_PARTS.length &&
+                READING_PARTS.every((p) => sortedParts.includes(p));
+              const defaultTotalQ = sortedParts.reduce((sum, p) => sum + TOEIC_PART_WEIGHTS[p], 0);
+              const recommendedMin = sortedParts.reduce((sum, p) => sum + RECOMMENDED_MINUTES_BY_SCOPE[p], 0);
+              const selectedLabel = formatPracticePartsLabel({
+                part: isFull
+                  ? 'Full Test (L&R)'
+                  : isListeningAll
+                  ? 'Listening (P1–P4)'
+                  : isReadingAll
+                  ? 'Reading (P5–P7)'
+                  : sortedParts[0],
+                selectedParts:
+                  !isFull && !isListeningAll && !isReadingAll && sortedParts.length > 1
+                    ? sortedParts
+                    : undefined,
+              });
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label className={LABEL_CLS}>Số câu đã làm *</label>
-                <input
-                  type="number"
-                  required
-                  min={1}
-                  max={500}
-                  value={plForm.questionsPracticed}
-                  onChange={(e) =>
-                    setPlForm({
-                      ...plForm,
-                      questionsPracticed: Math.max(1, Number(e.target.value) || 1),
-                    })
-                  }
-                  className={`${INPUT_CLS} tabular-nums font-semibold`}
-                />
-              </div>
-              <div>
-                <label className={LABEL_CLS}>Số câu sai chưa ghi sổ</label>
-                <input
-                  type="number"
-                  min={0}
-                  max={plForm.questionsPracticed}
-                  value={plForm.wrongCount}
-                  onChange={(e) =>
-                    setPlForm({
-                      ...plForm,
-                      wrongCount: Math.max(
-                        0,
-                        Math.min(plForm.questionsPracticed, Number(e.target.value) || 0)
-                      ),
-                    })
-                  }
-                  className={`${INPUT_CLS} tabular-nums`}
-                />
-                <p className="mt-1 text-[11px] text-slate-500">
-                  Để 0 nếu nhập từng lỗi riêng để tránh trùng.
-                </p>
-              </div>
-              <div>
-                <div className="flex items-center justify-between gap-1 mb-1">
-                  <label className="text-xs font-semibold text-slate-600">Thời gian làm (phút)</label>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setPlForm({
-                        ...plForm,
-                        durationMinutes: String(RECOMMENDED_MINUTES_BY_SCOPE[plForm.part]),
-                      })
-                    }
-                    className="text-[11px] font-semibold text-[#196eef] hover:underline whitespace-nowrap"
-                  >
-                    Chuẩn {RECOMMENDED_MINUTES_BY_SCOPE[plForm.part]}p
-                  </button>
-                </div>
-                <input
-                  type="number"
-                  min={1}
-                  max={360}
-                  value={plForm.durationMinutes}
-                  onChange={(e) =>
-                    setPlForm({
-                      ...plForm,
-                      durationMinutes: e.target.value,
-                    })
-                  }
-                  placeholder={`vd: ${RECOMMENDED_MINUTES_BY_SCOPE[plForm.part]}`}
-                  className={`${INPUT_CLS} tabular-nums`}
-                />
-                {Number(plForm.durationMinutes) > 0 && plForm.questionsPracticed > 0 ? (
-                  <p className="mt-1 text-[11px] font-medium text-[#197a54] tabular-nums">
-                    ~{Math.round((Number(plForm.durationMinutes) * 60) / plForm.questionsPracticed)} giây/câu
-                  </p>
-                ) : (
-                  <p className="mt-1 text-[11px] text-slate-500">Tùy chọn, dùng để đo tốc độ thật.</p>
-                )}
-              </div>
-            </div>
+              const applyParts = (nextParts: ToeicPart[]) => {
+                const ordered = ALL_PARTS.filter((p) => nextParts.includes(p));
+                const nextTotalQ = ordered.reduce((sum, p) => sum + TOEIC_PART_WEIGHTS[p], 0);
+                setPlForm((prev) => ({
+                  ...prev,
+                  selectedParts: ordered,
+                  questionsPracticed: nextTotalQ,
+                  wrongCount: Math.min(prev.wrongCount, nextTotalQ),
+                }));
+              };
+
+              const togglePart = (part: ToeicPart) => {
+                const exists = plForm.selectedParts.includes(part);
+                if (exists && plForm.selectedParts.length === 1) return;
+                applyParts(
+                  exists
+                    ? plForm.selectedParts.filter((p) => p !== part)
+                    : [...plForm.selectedParts, part]
+                );
+              };
+
+              const presets: { label: string; sub: string; active: boolean; parts: ToeicPart[] }[] = [
+                { label: 'Full Test (L&R)', sub: '200 câu', active: isFull, parts: [...ALL_PARTS] },
+                { label: 'Listening (P1–P4)', sub: '100 câu', active: isListeningAll, parts: [...LISTENING_PARTS] },
+                { label: 'Reading (P5–P7)', sub: '100 câu', active: isReadingAll, parts: [...READING_PARTS] },
+              ];
+
+              return (
+                <>
+                  <div className="space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label className="text-xs font-semibold text-slate-600">
+                        Chọn Part đã luyện * <span className="font-normal text-slate-400">(có thể chọn nhiều Part cùng lúc)</span>
+                      </label>
+                      <span className="text-[11px] font-semibold text-[#1155c7] tabular-nums">
+                        {selectedLabel} · {defaultTotalQ} câu chuẩn
+                      </span>
+                    </div>
+
+                    {/* Quick group shortcuts */}
+                    <div className="grid grid-cols-3 gap-2">
+                      {presets.map((preset) => (
+                        <button
+                          key={preset.label}
+                          type="button"
+                          onClick={() => applyParts(preset.parts)}
+                          className={`rounded-xl border px-2.5 py-2 text-left transition-colors ${
+                            preset.active
+                              ? 'border-[#196eef] bg-[#196eef] text-white'
+                              : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-[#196eef]/50 hover:bg-[#eef6ff]'
+                          }`}
+                        >
+                          <div className="text-xs font-semibold truncate">{preset.label}</div>
+                          <div className={`text-[11px] tabular-nums ${preset.active ? 'text-white/85' : 'text-slate-500'}`}>
+                            {preset.sub}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+
+                    {/* Individual multi-select Part 1–7 buttons */}
+                    <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
+                      {ALL_PARTS.map((p) => {
+                        const active = plForm.selectedParts.includes(p);
+                        return (
+                          <button
+                            key={p}
+                            type="button"
+                            onClick={() => togglePart(p)}
+                            aria-pressed={active}
+                            className={`relative rounded-xl border px-2 py-2 text-center transition-colors ${
+                              active
+                                ? 'border-[#196eef] bg-[#eef6ff] text-[#1155c7]'
+                                : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50'
+                            }`}
+                          >
+                            {active && (
+                              <span className="absolute top-1 right-1 inline-flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#196eef] text-white">
+                                <Check className="h-2.5 w-2.5 stroke-[3]" />
+                              </span>
+                            )}
+                            <div className="text-xs font-bold leading-tight">{p.replace('Part ', 'P')}</div>
+                            <div className="text-[10px] text-slate-500 tabular-nums mt-0.5">
+                              {TOEIC_PART_WEIGHTS[p]} câu
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className={LABEL_CLS}>Số câu đã làm *</label>
+                      <input
+                        type="number"
+                        required
+                        min={1}
+                        max={500}
+                        value={plForm.questionsPracticed}
+                        onChange={(e) =>
+                          setPlForm({
+                            ...plForm,
+                            questionsPracticed: Math.max(1, Number(e.target.value) || 1),
+                          })
+                        }
+                        className={`${INPUT_CLS} tabular-nums font-semibold`}
+                      />
+                    </div>
+                    <div>
+                      <label className={LABEL_CLS}>Số câu sai chưa ghi sổ</label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={plForm.questionsPracticed}
+                        value={plForm.wrongCount}
+                        onChange={(e) =>
+                          setPlForm({
+                            ...plForm,
+                            wrongCount: Math.max(
+                              0,
+                              Math.min(plForm.questionsPracticed, Number(e.target.value) || 0)
+                            ),
+                          })
+                        }
+                        className={`${INPUT_CLS} tabular-nums`}
+                      />
+                      <p className="mt-1 text-[11px] text-slate-500">
+                        Để 0 nếu nhập từng lỗi riêng để tránh trùng.
+                      </p>
+                    </div>
+                    <div>
+                      <div className="flex items-center justify-between gap-1 mb-1">
+                        <label className="text-xs font-semibold text-slate-600">Thời gian làm (phút)</label>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPlForm({
+                              ...plForm,
+                              durationMinutes: String(recommendedMin),
+                            })
+                          }
+                          className="text-[11px] font-semibold text-[#196eef] hover:underline whitespace-nowrap"
+                        >
+                          Chuẩn {recommendedMin}p
+                        </button>
+                      </div>
+                      <input
+                        type="number"
+                        min={1}
+                        max={360}
+                        value={plForm.durationMinutes}
+                        onChange={(e) =>
+                          setPlForm({
+                            ...plForm,
+                            durationMinutes: e.target.value,
+                          })
+                        }
+                        placeholder={`vd: ${recommendedMin}`}
+                        className={`${INPUT_CLS} tabular-nums`}
+                      />
+                      {Number(plForm.durationMinutes) > 0 && plForm.questionsPracticed > 0 ? (
+                        <p className="mt-1 text-[11px] font-medium text-[#197a54] tabular-nums">
+                          ~{Math.round((Number(plForm.durationMinutes) * 60) / plForm.questionsPracticed)} giây/câu
+                        </p>
+                      ) : (
+                        <p className="mt-1 text-[11px] text-slate-500">Tùy chọn, dùng để đo tốc độ thật.</p>
+                      )}
+                    </div>
+                  </div>
+                </>
+              );
+            })()}
 
             <div>
               <label className={LABEL_CLS}>Ghi chú buổi luyện (tùy chọn)</label>

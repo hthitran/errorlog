@@ -53,21 +53,50 @@ function distributeAmountByParts(total: number, parts: ToeicPart[]): Record<Toei
   return result;
 }
 
+export function resolvePracticeTargetParts(
+  scope: PracticeScope,
+  selectedParts?: ToeicPart[]
+): ToeicPart[] {
+  if (selectedParts && selectedParts.length > 0) {
+    return ALL_PARTS.filter((p) => selectedParts.includes(p));
+  }
+  if (scope === 'Full Test (L&R)') return ALL_PARTS;
+  if (scope === 'Listening (P1–P4)') return LISTENING_PARTS;
+  if (scope === 'Reading (P5–P7)') return READING_PARTS;
+  return [scope];
+}
+
+export function formatPracticePartsLabel(entry: {
+  part: PracticeScope;
+  selectedParts?: ToeicPart[];
+}): string {
+  const parts = resolvePracticeTargetParts(entry.part, entry.selectedParts);
+  if (parts.length === ALL_PARTS.length) return 'Full Test (L&R)';
+  if (
+    parts.length === LISTENING_PARTS.length &&
+    LISTENING_PARTS.every((p) => parts.includes(p))
+  ) {
+    return 'Listening (P1–P4)';
+  }
+  if (
+    parts.length === READING_PARTS.length &&
+    READING_PARTS.every((p) => parts.includes(p))
+  ) {
+    return 'Reading (P5–P7)';
+  }
+  if (parts.length === 1) return parts[0];
+  return `Part ${parts.map((p) => p.replace('Part ', '')).join(', ')}`;
+}
+
 export function applyPracticeLogToPartStats(
   partStats: PartPracticeStats[],
   scope: PracticeScope,
   questionsPracticed: number,
   wrongCount: number,
-  direction: 1 | -1
+  direction: 1 | -1,
+  selectedParts?: ToeicPart[]
 ): PartPracticeStats[] {
-  const targetParts: ToeicPart[] =
-    scope === 'Full Test (L&R)'
-      ? ALL_PARTS
-      : scope === 'Listening (P1–P4)'
-      ? LISTENING_PARTS
-      : scope === 'Reading (P5–P7)'
-      ? READING_PARTS
-      : [scope];
+  const targetParts = resolvePracticeTargetParts(scope, selectedParts);
 
   const qDist = distributeAmountByParts(Math.max(0, questionsPracticed), targetParts);
   const wDist = distributeAmountByParts(Math.max(0, Math.min(wrongCount, questionsPracticed)), targetParts);
@@ -287,9 +316,13 @@ export function computeDashboardAnalytics(state: AppState): DashboardAnalytics {
   const practiceLogs = state.practiceLogs ?? [];
 
   const getTimedPace = (scope: PracticeScope) => {
-    const timed = practiceLogs.filter(
-      (l) => l.part === scope && l.durationMinutes && l.durationMinutes > 0 && l.questionsPracticed > 0
-    );
+    const timed = practiceLogs.filter((l) => {
+      if (!l.durationMinutes || l.durationMinutes <= 0 || l.questionsPracticed <= 0) return false;
+      if (l.selectedParts && l.selectedParts.length > 0) {
+        return l.selectedParts.length === 1 && l.selectedParts[0] === scope;
+      }
+      return l.part === scope;
+    });
     if (timed.length === 0) return null;
     const totalSec = timed.reduce((sum, l) => sum + (l.durationMinutes || 0) * 60, 0);
     const totalQ = timed.reduce((sum, l) => sum + l.questionsPracticed, 0);

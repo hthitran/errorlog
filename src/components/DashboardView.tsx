@@ -38,7 +38,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import type { AppState, NavTab, PracticeLogEntry } from '../types/toeic';
-import { computeDashboardAnalytics } from '../utils/analytics';
+import { computeDashboardAnalytics, formatPracticePartsLabel } from '../utils/analytics';
 import { getTodayStr } from '../utils/srs';
 import {
   calculateFullTestScore,
@@ -1221,7 +1221,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           )}
                         </div>
                         <div className="mt-0.5 text-xs text-slate-600 tabular-nums">
-                          {log.part} ·{' '}
+                          {formatPracticePartsLabel(log)} ·{' '}
                           <strong className="font-semibold text-[#196eef]">
                             {log.questionsPracticed} câu
                           </strong>

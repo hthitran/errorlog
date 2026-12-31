@@ -156,6 +156,7 @@ export interface PracticeLogEntry {
   testSet: string; // e.g. 'ETS 2024', 'YBM VOL 1', or custom
   testNo?: string; // optional e.g. 'Test 03'
   part: PracticeScope;
+  selectedParts?: ToeicPart[]; // optional multi-part selection e.g. ['Part 2', 'Part 5', 'Part 7']
   questionsPracticed: number;
   wrongCount: number; // optional wrong count not yet individually logged
   durationMinutes?: number; // optional real practice duration in minutes
