@@ -33,6 +33,7 @@ export interface ListeningError {
   questionNo: string;
   questionType: string;
   questionPrompt: string;
+  options?: { A: string; B: string; C: string; D?: string };
   transcript: string;
   myAnswer: AnswerChoice;
   correctAnswer: AnswerChoice;

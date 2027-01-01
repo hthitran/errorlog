@@ -58,6 +58,10 @@ export const ListeningLogView: React.FC<ListeningLogViewProps> = ({
         e.source.toLowerCase().includes(q) ||
         e.questionPrompt.toLowerCase().includes(q) ||
         e.transcript.toLowerCase().includes(q) ||
+        (e.options?.A || '').toLowerCase().includes(q) ||
+        (e.options?.B || '').toLowerCase().includes(q) ||
+        (e.options?.C || '').toLowerCase().includes(q) ||
+        (e.options?.D || '').toLowerCase().includes(q) ||
         e.errorCategory.toLowerCase().includes(q) ||
         e.errorAnalysis.toLowerCase().includes(q) ||
         e.vocabulary.toLowerCase().includes(q)

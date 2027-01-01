@@ -148,6 +148,10 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
     questionNo: '',
     questionType: 'Detail',
     questionPrompt: '',
+    optA: '',
+    optB: '',
+    optC: '',
+    optD: '',
     transcript: '',
     myAnswer: 'A' as AnswerChoice,
     correctAnswer: 'B' as AnswerChoice,
@@ -273,9 +277,16 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
   useEffect(() => {
     if (!open) return;
     if (editingListening) {
-      const { id: _id, ...rest } = editingListening;
+      const { id: _id, options: lOpts, ...rest } = editingListening;
       void _id;
-      setLForm({ ...rest, practiceLogId: rest.practiceLogId });
+      setLForm({
+        ...rest,
+        optA: lOpts?.A || '',
+        optB: lOpts?.B || '',
+        optC: lOpts?.C || '',
+        optD: rest.part === 'Part 2' ? '' : lOpts?.D || '',
+        practiceLogId: rest.practiceLogId,
+      });
     } else {
       const prefillLPart: ListeningPart =
         errorPrefill && LISTENING_PARTS.includes(errorPrefill.targetPart as ListeningPart)
@@ -289,6 +300,10 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
         questionNo: '',
         questionType: LISTENING_PART_QUESTION_TYPES[prefillLPart][0],
         questionPrompt: '',
+        optA: '',
+        optB: '',
+        optC: '',
+        optD: '',
         transcript: '',
         myAnswer: 'A',
         correctAnswer: 'B',
@@ -811,7 +826,31 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
             className="mt-5 space-y-3.5"
             onSubmit={(e) => {
               e.preventDefault();
-              onSaveListening(lForm, editingListening?.id);
+              const { optA, optB, optC, optD, ...restLForm } = lForm;
+              const isP1 = lForm.part === 'Part 1';
+              const isP2 = lForm.part === 'Part 2';
+              const hasLOpts =
+                (isP1 || isP2) &&
+                Boolean(
+                  optA.trim() ||
+                    optB.trim() ||
+                    optC.trim() ||
+                    (isP1 ? optD.trim() : '')
+                );
+              const lOptions = hasLOpts
+                ? isP2
+                  ? { A: optA, B: optB, C: optC }
+                  : { A: optA, B: optB, C: optC, D: optD }
+                : undefined;
+              onSaveListening(
+                {
+                  ...restLForm,
+                  myAnswer: isP2 && restLForm.myAnswer === 'D' ? 'C' : restLForm.myAnswer,
+                  correctAnswer: isP2 && restLForm.correctAnswer === 'D' ? 'C' : restLForm.correctAnswer,
+                  options: lOptions,
+                },
+                editingListening?.id
+              );
               onClose();
             }}
           >
@@ -843,6 +882,8 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                               ...prev,
                               part: lp,
                               questionType: LISTENING_PART_QUESTION_TYPES[lp][0],
+                              myAnswer: lp === 'Part 2' && prev.myAnswer === 'D' ? 'C' : prev.myAnswer,
+                              correctAnswer: lp === 'Part 2' && prev.correctAnswer === 'D' ? 'C' : prev.correctAnswer,
                             }));
                           } else {
                             const rp = p as ReadingPart;
@@ -891,7 +932,13 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                   value={lForm.part}
                   onChange={(e) => {
                     const part = e.target.value as ListeningPart;
-                    setLForm({ ...lForm, part, questionType: LISTENING_PART_QUESTION_TYPES[part][0] });
+                    setLForm((prev) => ({
+                      ...prev,
+                      part,
+                      questionType: LISTENING_PART_QUESTION_TYPES[part][0],
+                      myAnswer: part === 'Part 2' && prev.myAnswer === 'D' ? 'C' : prev.myAnswer,
+                      correctAnswer: part === 'Part 2' && prev.correctAnswer === 'D' ? 'C' : prev.correctAnswer,
+                    }));
                   }}
                   className={INPUT_CLS}
                 >
@@ -930,6 +977,8 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                             ...prev,
                             part: lp,
                             questionType: LISTENING_PART_QUESTION_TYPES[lp][0],
+                            myAnswer: lp === 'Part 2' && prev.myAnswer === 'D' ? 'C' : prev.myAnswer,
+                            correctAnswer: lp === 'Part 2' && prev.correctAnswer === 'D' ? 'C' : prev.correctAnswer,
                           }));
                         } else {
                           const rp = matched as ReadingPart;
@@ -983,13 +1032,17 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                 <div>
                   <label className={LABEL_CLS}>Chọn</label>
                   <select value={lForm.myAnswer} onChange={(e) => setLForm({ ...lForm, myAnswer: e.target.value as AnswerChoice })} className={INPUT_CLS}>
-                    {CHOICES.map((c) => <option key={c} value={c}>{c}</option>)}
+                    {(lForm.part === 'Part 2' ? (['A', 'B', 'C'] as AnswerChoice[]) : CHOICES).map((c) => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
                   </select>
                 </div>
                 <div>
                   <label className={LABEL_CLS}>Đúng</label>
                   <select value={lForm.correctAnswer} onChange={(e) => setLForm({ ...lForm, correctAnswer: e.target.value as AnswerChoice })} className={INPUT_CLS}>
-                    {CHOICES.map((c) => <option key={c} value={c}>{c}</option>)}
+                    {(lForm.part === 'Part 2' ? (['A', 'B', 'C'] as AnswerChoice[]) : CHOICES).map((c) => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
                   </select>
                 </div>
                 <div>
@@ -1004,9 +1057,90 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
             </div>
 
             <div>
-              <label className={LABEL_CLS}>Câu hỏi</label>
-              <input type="text" required value={lForm.questionPrompt} onChange={(e) => setLForm({ ...lForm, questionPrompt: e.target.value })} placeholder="What does the woman suggest?" className={INPUT_CLS} />
+              <label className={LABEL_CLS}>
+                {lForm.part === 'Part 1' ? 'Mô tả tranh / Ghi chú câu hỏi (tùy chọn)' : 'Câu hỏi'}
+              </label>
+              <input
+                type="text"
+                required={lForm.part !== 'Part 1'}
+                value={lForm.questionPrompt}
+                onChange={(e) => setLForm({ ...lForm, questionPrompt: e.target.value })}
+                placeholder={
+                  lForm.part === 'Part 1'
+                    ? 'vd: Người đàn ông đang ngồi trước màn hình máy tính'
+                    : lForm.part === 'Part 2'
+                    ? 'Where did you leave the shipment invoice?'
+                    : 'What does the woman suggest?'
+                }
+                className={INPUT_CLS}
+              />
             </div>
+
+            {(lForm.part === 'Part 1' || lForm.part === 'Part 2') && (
+              <div>
+                <label className={LABEL_CLS}>
+                  {lForm.part === 'Part 1'
+                    ? 'Các đáp án A, B, C, D (tùy chọn)'
+                    : 'Các đáp án A, B, C (tùy chọn)'}
+                </label>
+                {lForm.part === 'Part 1' ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      value={lForm.optA}
+                      onChange={(e) => setLForm({ ...lForm, optA: e.target.value })}
+                      placeholder="A. (tùy chọn)"
+                      className={INPUT_CLS}
+                    />
+                    <input
+                      type="text"
+                      value={lForm.optB}
+                      onChange={(e) => setLForm({ ...lForm, optB: e.target.value })}
+                      placeholder="B. (tùy chọn)"
+                      className={INPUT_CLS}
+                    />
+                    <input
+                      type="text"
+                      value={lForm.optC}
+                      onChange={(e) => setLForm({ ...lForm, optC: e.target.value })}
+                      placeholder="C. (tùy chọn)"
+                      className={INPUT_CLS}
+                    />
+                    <input
+                      type="text"
+                      value={lForm.optD}
+                      onChange={(e) => setLForm({ ...lForm, optD: e.target.value })}
+                      placeholder="D. (tùy chọn)"
+                      className={INPUT_CLS}
+                    />
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <input
+                      type="text"
+                      value={lForm.optA}
+                      onChange={(e) => setLForm({ ...lForm, optA: e.target.value })}
+                      placeholder="A. (tùy chọn)"
+                      className={INPUT_CLS}
+                    />
+                    <input
+                      type="text"
+                      value={lForm.optB}
+                      onChange={(e) => setLForm({ ...lForm, optB: e.target.value })}
+                      placeholder="B. (tùy chọn)"
+                      className={INPUT_CLS}
+                    />
+                    <input
+                      type="text"
+                      value={lForm.optC}
+                      onChange={(e) => setLForm({ ...lForm, optC: e.target.value })}
+                      placeholder="C. (tùy chọn)"
+                      className={INPUT_CLS}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
 
             <div>
               <label className={LABEL_CLS}>Transcript (tùy chọn)</label>
@@ -1114,6 +1248,8 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                               ...prev,
                               part: lp,
                               questionType: LISTENING_PART_QUESTION_TYPES[lp][0],
+                              myAnswer: lp === 'Part 2' && prev.myAnswer === 'D' ? 'C' : prev.myAnswer,
+                              correctAnswer: lp === 'Part 2' && prev.correctAnswer === 'D' ? 'C' : prev.correctAnswer,
                             }));
                             onChangeKind('listening');
                           } else {
@@ -1204,6 +1340,8 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                             part: lp,
                             questionNo: rForm.questionNo,
                             questionType: LISTENING_PART_QUESTION_TYPES[lp][0],
+                            myAnswer: lp === 'Part 2' && prev.myAnswer === 'D' ? 'C' : prev.myAnswer,
+                            correctAnswer: lp === 'Part 2' && prev.correctAnswer === 'D' ? 'C' : prev.correctAnswer,
                             practiceLogId: rForm.practiceLogId,
                           }));
                           onChangeKind('listening');

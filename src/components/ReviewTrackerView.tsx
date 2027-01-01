@@ -59,7 +59,7 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
         category: e.errorCategory,
         prompt: e.questionPrompt || e.questionType,
         context: e.transcript,
-        options: undefined,
+        options: e.options,
         myAnswer: e.myAnswer,
         correctAnswer: e.correctAnswer,
         analysis: e.errorAnalysis,
@@ -606,7 +606,9 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
                       {displayLetter}
                     </span>
                     <span className="flex-1 leading-snug">
-                      {text || `Đáp án ${displayLetter}`}
+                      {activeRetest.err!.kind === 'Listening' && !retestRevealed
+                        ? `Đáp án ${displayLetter}`
+                        : text || `Đáp án ${displayLetter}`}
                     </span>
                     {retestRevealed && isCorrect && (
                       <Check className="h-4 w-4 text-emerald-600 shrink-0" />
@@ -624,6 +626,8 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
                 <span className="text-xs text-slate-400">
                   {retestChoice
                     ? 'Bấm Enter hoặc nút bên cạnh để kiểm tra đáp án.'
+                    : activeRetest.err.kind === 'Listening' && activeRetest.err.part === 'Part 2'
+                    ? 'Chọn 1 đáp án trước (phím A–C hoặc 1–3) để mở khóa đáp án.'
                     : 'Chọn 1 đáp án trước (phím A–D hoặc 1–4) để mở khóa đáp án.'}
                 </span>
                 <button

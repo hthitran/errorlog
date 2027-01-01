@@ -88,9 +88,11 @@ export const ErrorDetailModal: React.FC<ErrorDetailModalProps> = ({
   const sev = SEVERITY_META[severity];
   const st = STATUS_META[status];
 
+  const activeOptions = listeningError?.options || readingError?.options;
+  const optionLetters: AnswerChoice[] =
+    listeningError?.part === 'Part 2' ? ['A', 'B', 'C'] : ['A', 'B', 'C', 'D'];
   const hasOptions = Boolean(
-    readingError?.options &&
-      (['A', 'B', 'C', 'D'] as AnswerChoice[]).some((k) => Boolean(readingError.options?.[k]?.trim()))
+    activeOptions && optionLetters.some((k) => Boolean(activeOptions[k]?.trim()))
   );
 
   const hasLeftExtra = Boolean(
@@ -282,13 +284,13 @@ export const ErrorDetailModal: React.FC<ErrorDetailModalProps> = ({
                   </div>
                 )}
 
-                {hasOptions && readingError?.options && (
+                {hasOptions && activeOptions && (
                   <div className="space-y-2">
                     <h3 className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                       Các đáp án
                     </h3>
-                    {(['A', 'B', 'C', 'D'] as AnswerChoice[]).map((letter) => {
-                      const txt = readingError.options?.[letter]?.trim();
+                    {optionLetters.map((letter) => {
+                      const txt = activeOptions[letter]?.trim();
                       if (!txt) return null;
                       const isCorrect = correctAnswer === letter;
                       const isMine = myAnswer === letter && myAnswer !== correctAnswer;
@@ -315,6 +317,17 @@ export const ErrorDetailModal: React.FC<ErrorDetailModalProps> = ({
                             {letter}
                           </span>
                           <span className="flex-1 min-w-0 break-words">{txt}</span>
+                          {isListening && (
+                            <button
+                              type="button"
+                              onClick={() => speakEnglish(txt, 'en-US', 0.95)}
+                              aria-label={`Nghe đáp án ${letter}`}
+                              title={`Nghe đáp án ${letter}`}
+                              className="rounded-md p-1 text-slate-400 hover:bg-white hover:text-[#196eef] shrink-0"
+                            >
+                              <Volume2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
                           {isCorrect && <Check className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />}
                           {isMine && <X className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />}
                         </div>
