@@ -383,7 +383,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   return (
     <div className="space-y-6 animate-view-enter">
       {/* Greeting & Core Cycle Panel (Glassmorphism matching sidebar & top bar) */}
-      <section className="glass-sidebar rounded-2xl overflow-hidden">
+      <section className="glass-sidebar backdrop-blur-md rounded-2xl overflow-hidden">
         <div className="grid grid-cols-6 h-1.5 w-full">
           <div className="bg-[#196eef]" />
           <div className="bg-[#BCA4FF]" />

@@ -1108,7 +1108,7 @@ export function App() {
       <div className="mx-auto flex max-w-[1440px] gap-6 p-3 sm:p-5 lg:p-6">
         {/* Desktop Sidebar */}
         <aside className="hidden lg:block w-[252px] shrink-0">
-          <div className="glass-sidebar sticky top-6 h-[calc(100vh-3rem)] rounded-2xl overflow-hidden">
+          <div className="glass-sidebar backdrop-blur-md sticky top-6 h-[calc(100vh-3rem)] rounded-2xl overflow-hidden">
             {sidebarContent}
           </div>
         </aside>
@@ -1131,7 +1131,7 @@ export function App() {
         {/* Main Column */}
         <div className="flex-1 min-w-0 flex flex-col gap-5 pb-10">
           {/* Clean Top Bar (Glassmorphism matching left sidebar) */}
-          <header className="glass-sidebar sticky top-3 lg:top-6 z-30 flex items-center justify-between gap-4 rounded-2xl px-4 sm:px-5 py-3 min-h-[60px] overflow-hidden">
+          <header className="glass-sidebar backdrop-blur-md sticky top-3 lg:top-6 z-30 flex items-center justify-between gap-4 rounded-2xl px-4 sm:px-5 py-3 min-h-[60px] overflow-hidden">
             <TopFishBannerCanvas paused={fishPaused} transparentBg className="z-0" />
             <div className="relative z-10 flex items-center gap-3 min-w-0">
               <button
