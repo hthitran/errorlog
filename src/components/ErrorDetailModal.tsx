@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   BookPlus,
   Check,
@@ -48,11 +49,16 @@ export const ErrorDetailModal: React.FC<ErrorDetailModalProps> = ({
 
   useEffect(() => {
     if (!errorId) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [errorId, onClose]);
 
   if (!listeningError && !readingError) return null;
@@ -74,6 +80,8 @@ export const ErrorDetailModal: React.FC<ErrorDetailModalProps> = ({
     : readingError!.question;
   const analysis = listeningError ? listeningError.errorAnalysis : readingError!.explanation;
   const evidence = listeningError?.evidence || readingError?.evidence || '';
+  const paraphrase = listeningError?.paraphrase || '';
+  const grammarPoint = readingError?.grammarPoint || '';
   const vocabulary = listeningError?.vocabulary || readingError?.vocabulary || '';
   const solution = listeningError?.solution || readingError?.solution || '';
 
@@ -91,19 +99,69 @@ export const ErrorDetailModal: React.FC<ErrorDetailModalProps> = ({
       hasOptions
   );
 
-  return (
+  const metaCards = [
+    evidence
+      ? {
+          key: 'evidence',
+          title: 'Bằng chứng trong bài',
+          body: evidence,
+          wrapCls: 'border-[#196eef]/20 bg-[#eef6ff]/65',
+          titleCls: 'text-[#1155c7]',
+          bodyCls: 'italic text-[#1155c7]',
+        }
+      : null,
+    paraphrase
+      ? {
+          key: 'paraphrase',
+          title: 'Paraphrase',
+          body: paraphrase,
+          wrapCls: 'border-[#BCA4FF]/50 bg-[#f6f3ff]',
+          titleCls: 'text-[#4c1d95]',
+          bodyCls: 'font-medium text-slate-800',
+        }
+      : null,
+    grammarPoint
+      ? {
+          key: 'grammar',
+          title: 'Điểm ngữ pháp',
+          body: grammarPoint,
+          wrapCls: 'border-[#fde68a] bg-[#fefce8]',
+          titleCls: 'text-[#854d0e]',
+          bodyCls: 'font-semibold text-slate-900',
+        }
+      : null,
+    vocabulary
+      ? {
+          key: 'vocab',
+          title: 'Từ vựng cần học',
+          body: vocabulary,
+          wrapCls: 'border-[#fed7aa] bg-[#fff7ed]',
+          titleCls: 'text-[#c2410c]',
+          bodyCls: 'text-slate-800',
+        }
+      : null,
+  ].filter(Boolean) as {
+    key: string;
+    title: string;
+    body: string;
+    wrapCls: string;
+    titleCls: string;
+    bodyCls: string;
+  }[];
+
+  const modal = (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-xs p-3 sm:p-5"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-3 sm:p-6"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="glass-panel-strong animate-pop-in w-full max-w-5xl xl:max-w-6xl max-h-[94vh] overflow-y-auto rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5"
+        className="glass-panel-strong animate-pop-in w-full max-w-4xl max-h-[88vh] rounded-2xl flex flex-col overflow-hidden"
       >
-        {/* Compact Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-slate-200/80 pb-3">
+        {/* Fixed Compact Header */}
+        <div className="shrink-0 flex items-start justify-between gap-3 border-b border-slate-200/80 px-5 py-4 bg-white/80">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-semibold">
               <span className="inline-flex items-center gap-1 rounded-md bg-[#eef6ff] px-2 py-0.5 text-[#196eef]">
@@ -131,12 +189,10 @@ export const ErrorDetailModal: React.FC<ErrorDetailModalProps> = ({
               </span>
             </div>
 
-            <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-              <h2 className="text-base sm:text-[17px] font-bold text-slate-900 leading-snug">
-                {questionNo ? `${questionNo}. ` : ''}
-                {prompt}
-              </h2>
-            </div>
+            <h2 className="mt-1.5 text-base sm:text-lg font-bold text-slate-900 leading-snug">
+              {questionNo ? `${questionNo}. ` : ''}
+              {prompt}
+            </h2>
 
             <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-600">
               <span>
@@ -166,168 +222,155 @@ export const ErrorDetailModal: React.FC<ErrorDetailModalProps> = ({
           </button>
         </div>
 
-        {/* Wide 2-Column Body (optimized to show all content without scrolling on desktop) */}
-        <div
-          className={`grid grid-cols-1 gap-3.5 ${
-            hasLeftExtra ? 'lg:grid-cols-12' : 'lg:grid-cols-1'
-          }`}
-        >
-          {/* Left Column: Passage / Transcript / Answer Choices */}
-          {hasLeftExtra && (
-            <div className="lg:col-span-6 space-y-3 min-w-0">
-              {/* Reading passage / context */}
-              {!isListening && readingError?.context && readingError.context !== readingError.question && (
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                  <h3 className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">
-                    Ngữ cảnh / Đoạn văn
-                  </h3>
-                  <p className="text-[13px] leading-relaxed text-slate-800 whitespace-pre-line">
-                    {readingError.context}
-                  </p>
-                </div>
-              )}
-
-              {/* Listening transcript with TTS */}
-              {isListening && listeningError?.transcript && (
-                <div className="rounded-xl border border-[#196eef]/20 bg-[#f4f9ff] p-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                    <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[#1155c7]">
-                      Transcript
+        {/* Scrollable Body */}
+        <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4">
+          <div
+            className={`grid grid-cols-1 gap-4 ${
+              hasLeftExtra ? 'lg:grid-cols-12' : 'lg:grid-cols-1'
+            }`}
+          >
+            {/* Left Column: Passage / Transcript / Answer Choices */}
+            {hasLeftExtra && (
+              <div className="lg:col-span-5 space-y-3 min-w-0">
+                {!isListening && readingError?.context && readingError.context !== readingError.question && (
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                    <h3 className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1.5">
+                      Ngữ cảnh / Đoạn văn
                     </h3>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => speakEnglish(listeningError.transcript, 'en-US', 0.95)}
-                        className="inline-flex items-center gap-1 rounded-md border border-[#196eef]/25 bg-white px-2 py-0.5 text-[11px] font-semibold text-[#196eef] hover:bg-[#dbeafe]"
-                      >
-                        <Volume2 className="h-3 w-3" />
-                        <span>US</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => speakEnglish(listeningError.transcript, 'en-GB', 0.92)}
-                        className="inline-flex items-center gap-1 rounded-md border border-[#196eef]/25 bg-white px-2 py-0.5 text-[11px] font-semibold text-[#196eef] hover:bg-[#dbeafe]"
-                      >
-                        <Volume2 className="h-3 w-3" />
-                        <span>UK</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => speakEnglish(listeningError.transcript, 'en-US', 0.72)}
-                        className="inline-flex items-center gap-1 rounded-md border border-[#ff7b1c]/30 bg-white px-2 py-0.5 text-[11px] font-semibold text-[#e86007] hover:bg-[#fff3e8]"
-                      >
-                        <Volume2 className="h-3 w-3" />
-                        <span>0.7x</span>
-                      </button>
-                    </div>
+                    <p className="text-[13px] leading-relaxed text-slate-800 whitespace-pre-line">
+                      {readingError.context}
+                    </p>
                   </div>
-                  <p className="text-[13px] leading-relaxed text-slate-800 whitespace-pre-line">
-                    {listeningError.transcript}
-                  </p>
-                </div>
-              )}
+                )}
 
-              {/* Answer options for Reading */}
-              {hasOptions && readingError?.options && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {(['A', 'B', 'C', 'D'] as AnswerChoice[]).map((letter) => {
-                    const txt = readingError.options?.[letter]?.trim();
-                    if (!txt) return null;
-                    const isCorrect = correctAnswer === letter;
-                    const isMine = myAnswer === letter && myAnswer !== correctAnswer;
-                    return (
-                      <div
-                        key={letter}
-                        className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-[13px] leading-snug ${
-                          isCorrect
-                            ? 'border-emerald-400 bg-emerald-50 text-emerald-950 font-semibold'
-                            : isMine
-                            ? 'border-rose-300 bg-rose-50 text-rose-900'
-                            : 'border-slate-200 bg-white text-slate-700'
-                        }`}
-                      >
-                        <span
-                          className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold mt-0.5 ${
+                {isListening && listeningError?.transcript && (
+                  <div className="rounded-xl border border-[#196eef]/20 bg-[#f4f9ff] p-3.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                      <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[#1155c7]">
+                        Transcript
+                      </h3>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => speakEnglish(listeningError.transcript, 'en-US', 0.95)}
+                          className="inline-flex items-center gap-1 rounded-md border border-[#196eef]/25 bg-white px-2 py-0.5 text-[11px] font-semibold text-[#196eef] hover:bg-[#dbeafe]"
+                        >
+                          <Volume2 className="h-3 w-3" />
+                          <span>US</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => speakEnglish(listeningError.transcript, 'en-GB', 0.92)}
+                          className="inline-flex items-center gap-1 rounded-md border border-[#196eef]/25 bg-white px-2 py-0.5 text-[11px] font-semibold text-[#196eef] hover:bg-[#dbeafe]"
+                        >
+                          <Volume2 className="h-3 w-3" />
+                          <span>UK</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => speakEnglish(listeningError.transcript, 'en-US', 0.72)}
+                          className="inline-flex items-center gap-1 rounded-md border border-[#ff7b1c]/30 bg-white px-2 py-0.5 text-[11px] font-semibold text-[#e86007] hover:bg-[#fff3e8]"
+                        >
+                          <Volume2 className="h-3 w-3" />
+                          <span>0.7x</span>
+                        </button>
+                      </div>
+                    </div>
+                    <p className="text-[13px] leading-relaxed text-slate-800 whitespace-pre-line">
+                      {listeningError.transcript}
+                    </p>
+                  </div>
+                )}
+
+                {hasOptions && readingError?.options && (
+                  <div className="space-y-2">
+                    <h3 className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                      Các đáp án
+                    </h3>
+                    {(['A', 'B', 'C', 'D'] as AnswerChoice[]).map((letter) => {
+                      const txt = readingError.options?.[letter]?.trim();
+                      if (!txt) return null;
+                      const isCorrect = correctAnswer === letter;
+                      const isMine = myAnswer === letter && myAnswer !== correctAnswer;
+                      return (
+                        <div
+                          key={letter}
+                          className={`flex items-start gap-2.5 rounded-xl border px-3 py-2 text-[13px] leading-snug ${
                             isCorrect
-                              ? 'bg-emerald-600 text-white'
+                              ? 'border-emerald-400 bg-emerald-50 text-emerald-950 font-semibold'
                               : isMine
-                              ? 'bg-rose-500 text-white'
-                              : 'bg-slate-100 text-slate-600'
+                              ? 'border-rose-300 bg-rose-50 text-rose-900'
+                              : 'border-slate-200 bg-white text-slate-700'
                           }`}
                         >
-                          {letter}
-                        </span>
-                        <span className="flex-1 min-w-0 break-words">{txt}</span>
-                        {isCorrect && <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0 mt-0.5" />}
-                        {isMine && <X className="h-3.5 w-3.5 text-rose-600 shrink-0 mt-0.5" />}
+                          <span
+                            className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold mt-0.5 ${
+                              isCorrect
+                                ? 'bg-emerald-600 text-white'
+                                : isMine
+                                ? 'bg-rose-500 text-white'
+                                : 'bg-slate-100 text-slate-600'
+                            }`}
+                          >
+                            {letter}
+                          </span>
+                          <span className="flex-1 min-w-0 break-words">{txt}</span>
+                          {isCorrect && <Check className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />}
+                          {isMine && <X className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Right Column: Analysis, Meta cards (no orphan gaps), Strategy */}
+            <div className={`${hasLeftExtra ? 'lg:col-span-7' : ''} space-y-3 min-w-0`}>
+              {analysis && (
+                <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1.5">
+                    {isListening ? 'Phân tích tại sao sai' : 'Giải thích chi tiết'}
+                  </h3>
+                  <p className="text-[13px] leading-relaxed text-slate-800 whitespace-pre-line">{analysis}</p>
+                </div>
+              )}
+
+              {metaCards.length > 0 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {metaCards.map((card, idx) => {
+                    const isLoneLast = metaCards.length % 2 === 1 && idx === metaCards.length - 1;
+                    return (
+                      <div
+                        key={card.key}
+                        className={`rounded-xl border p-3.5 ${card.wrapCls} ${
+                          isLoneLast ? 'sm:col-span-2' : ''
+                        }`}
+                      >
+                        <h3 className={`text-[11px] font-semibold uppercase tracking-wide mb-1 ${card.titleCls}`}>
+                          {card.title}
+                        </h3>
+                        <p className={`text-[13px] leading-snug break-words ${card.bodyCls}`}>{card.body}</p>
                       </div>
                     );
                   })}
                 </div>
               )}
+
+              {solution && (
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50/75 p-3.5">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-wide text-emerald-700 mb-1">
+                    Chiến lược xử lý lần sau
+                  </h3>
+                  <p className="text-[13px] font-medium leading-snug text-emerald-900">{solution}</p>
+                </div>
+              )}
             </div>
-          )}
-
-          {/* Right Column: Analysis, Evidence, Paraphrase / Grammar, Vocab, Solution */}
-          <div className={`${hasLeftExtra ? 'lg:col-span-6' : ''} grid grid-cols-1 sm:grid-cols-2 gap-2.5 content-start min-w-0`}>
-            {analysis && (
-              <div className="sm:col-span-2 rounded-xl border border-slate-200 bg-white p-3">
-                <h3 className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">
-                  {isListening ? 'Phân tích tại sao sai' : 'Giải thích chi tiết'}
-                </h3>
-                <p className="text-[13px] leading-relaxed text-slate-800 whitespace-pre-line">{analysis}</p>
-              </div>
-            )}
-
-            {evidence && (
-              <div className="rounded-xl border border-[#196eef]/20 bg-[#eef6ff]/60 p-3">
-                <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[#1155c7] mb-1">
-                  Bằng chứng trong bài
-                </h3>
-                <p className="text-[13px] italic leading-snug text-[#1155c7]">{evidence}</p>
-              </div>
-            )}
-
-            {listeningError?.paraphrase && (
-              <div className="rounded-xl border border-[#BCA4FF]/50 bg-[#f6f3ff] p-3">
-                <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[#4c1d95] mb-1">
-                  Paraphrase
-                </h3>
-                <p className="text-[13px] font-medium leading-snug text-slate-800">{listeningError.paraphrase}</p>
-              </div>
-            )}
-
-            {readingError?.grammarPoint && (
-              <div className="rounded-xl border border-[#fde68a] bg-[#fefce8] p-3">
-                <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[#854d0e] mb-1">
-                  Điểm ngữ pháp
-                </h3>
-                <p className="text-[13px] font-semibold leading-snug text-slate-900">{readingError.grammarPoint}</p>
-              </div>
-            )}
-
-            {vocabulary && (
-              <div className="rounded-xl border border-[#fed7aa] bg-[#fff7ed] p-3">
-                <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[#c2410c] mb-1">
-                  Từ vựng cần học
-                </h3>
-                <p className="text-[13px] leading-snug text-slate-800">{vocabulary}</p>
-              </div>
-            )}
-
-            {solution && (
-              <div className="sm:col-span-2 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3">
-                <h3 className="text-[11px] font-semibold uppercase tracking-wide text-emerald-700 mb-1">
-                  Chiến lược xử lý lần sau
-                </h3>
-                <p className="text-[13px] font-medium leading-snug text-emerald-900">{solution}</p>
-              </div>
-            )}
           </div>
         </div>
 
-        {/* Compact Action Footer */}
-        <div className="pt-2.5 border-t border-slate-200/80 flex flex-wrap items-center gap-2">
+        {/* Fixed Compact Action Footer */}
+        <div className="shrink-0 px-5 py-3 border-t border-slate-200/80 bg-white/80 flex flex-wrap items-center gap-2">
           {vocabulary && (
             <button
               type="button"
@@ -335,7 +378,7 @@ export const ErrorDetailModal: React.FC<ErrorDetailModalProps> = ({
                 const firstWord = vocabulary.split(',')[0].trim();
                 onSendToVocab(
                   firstWord,
-                  listeningError?.paraphrase || '',
+                  paraphrase,
                   part,
                   listeningError ? evidence || listeningError.transcript : readingError!.context || readingError!.question
                 );
@@ -346,12 +389,12 @@ export const ErrorDetailModal: React.FC<ErrorDetailModalProps> = ({
               <span>Đẩy từ vựng</span>
             </button>
           )}
-          {readingError?.grammarPoint && onSendToGrammar && (
+          {grammarPoint && onSendToGrammar && readingError && (
             <button
               type="button"
               onClick={() =>
                 onSendToGrammar(
-                  readingError.grammarPoint,
+                  grammarPoint,
                   evidence || readingError.question,
                   readingError.explanation
                 )
@@ -395,4 +438,6 @@ export const ErrorDetailModal: React.FC<ErrorDetailModalProps> = ({
       </div>
     </div>
   );
+
+  return createPortal(modal, document.body);
 };

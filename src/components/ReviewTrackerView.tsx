@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Check,
   Headphones,
@@ -172,6 +173,8 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
 
   useEffect(() => {
     if (!activeRetest?.err) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setRetestId(null);
@@ -198,7 +201,10 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [activeRetest, retestRevealed, retestChoice, displayedChoices]);
 
   const handleCompleteRetest = (passed: boolean) => {
@@ -408,18 +414,20 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
         )}
       </section>
 
-      {/* Exam-Style Retest Modal (Reading: test sheet + optional shuffle | Listening: listen-first + hidden transcript) */}
-      {activeRetest && activeRetest.err && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-xs p-3 sm:p-5"
-          onClick={() => setRetestId(null)}
-          role="dialog"
-          aria-modal="true"
-        >
+      {/* Exam-Style Retest Modal (rendered via portal above sticky header & sidebar) */}
+      {activeRetest &&
+        activeRetest.err &&
+        createPortal(
           <div
-            onClick={(e) => e.stopPropagation()}
-            className="glass-panel-strong animate-pop-in w-full max-w-4xl max-h-[94vh] overflow-y-auto rounded-2xl p-4 sm:p-5 space-y-3.5"
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-3 sm:p-6"
+            onClick={() => setRetestId(null)}
+            role="dialog"
+            aria-modal="true"
           >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="glass-panel-strong animate-pop-in w-full max-w-3xl max-h-[88vh] overflow-y-auto rounded-2xl p-5 space-y-3.5"
+            >
             {/* Modal Header */}
             <div className="flex items-start justify-between gap-4 border-b border-slate-200/80 pb-4">
               <div className="min-w-0">
@@ -697,7 +705,8 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
               </div>
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

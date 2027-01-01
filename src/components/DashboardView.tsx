@@ -382,8 +382,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   return (
     <div className="space-y-6 animate-view-enter">
-      {/* Greeting & Core Cycle Panel */}
-      <section className="glass-panel rounded-2xl overflow-hidden">
+      {/* Greeting & Core Cycle Panel (Glassmorphism matching sidebar & top bar) */}
+      <section className="glass-sidebar rounded-2xl overflow-hidden">
         <div className="grid grid-cols-6 h-1.5 w-full">
           <div className="bg-[#196eef]" />
           <div className="bg-[#BCA4FF]" />
@@ -393,7 +393,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="bg-[#ff7b1c]" />
         </div>
         <div className="relative overflow-hidden">
-          <TopFishBannerCanvas paused={fishPaused} />
+          <TopFishBannerCanvas paused={fishPaused} transparentBg className="z-0" />
           <div className="relative z-10 p-6">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-4">
@@ -402,10 +402,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               mood={analytics.dueVocabCount === 0 && analytics.dueReviewsCount === 0 ? 'cheer' : 'idle'}
             />
             <div>
-              <h1 className="font-borel text-2xl sm:text-3xl text-[#1155c7] text-balance">
+              <h1 className="font-borel text-2xl sm:text-3xl text-[#0f3f9e] text-glass-crisp text-balance">
                 Chào bạn, cùng bơi qua mọi câu sai nhé!
               </h1>
-              <p className="text-sm text-slate-700 mt-0.5 font-medium">
+              <p className="text-sm text-slate-800 mt-0.5 font-medium text-glass-crisp">
                 Hôm nay bạn có{' '}
                 <strong className="font-semibold text-slate-900 tabular-nums">
                   {analytics.dueVocabCount} từ vựng

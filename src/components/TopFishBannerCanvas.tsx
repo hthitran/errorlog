@@ -2,6 +2,8 @@ import React, { useEffect, useRef } from 'react';
 
 interface TopFishBannerCanvasProps {
   paused?: boolean;
+  transparentBg?: boolean;
+  className?: string;
 }
 
 const PALETTE: Record<string, string> = {
@@ -94,13 +96,22 @@ interface Bubble {
   alpha: number;
 }
 
-export const TopFishBannerCanvas: React.FC<TopFishBannerCanvasProps> = ({ paused = false }) => {
+export const TopFishBannerCanvas: React.FC<TopFishBannerCanvasProps> = ({
+  paused = false,
+  transparentBg = false,
+  className = '',
+}) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pausedRef = useRef(paused);
+  const transparentBgRef = useRef(transparentBg);
 
   useEffect(() => {
     pausedRef.current = paused;
   }, [paused]);
+
+  useEffect(() => {
+    transparentBgRef.current = transparentBg;
+  }, [transparentBg]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -209,15 +220,19 @@ export const TopFishBannerCanvas: React.FC<TopFishBannerCanvasProps> = ({ paused
     };
 
     const render = (dt: number) => {
-      // Crisp light flat-banded ocean background inside the top banner (zero gradients)
-      ctx.fillStyle = '#edf6ff';
-      ctx.fillRect(0, 0, width, Math.ceil(height * 0.52));
-      ctx.fillStyle = '#dceeff';
-      ctx.fillRect(0, Math.ceil(height * 0.52), width, Math.ceil(height * 0.48));
+      if (transparentBgRef.current) {
+        ctx.clearRect(0, 0, width, height);
+      } else {
+        // Crisp light flat-banded ocean background inside the top banner (zero gradients)
+        ctx.fillStyle = '#edf6ff';
+        ctx.fillRect(0, 0, width, Math.ceil(height * 0.52));
+        ctx.fillStyle = '#dceeff';
+        ctx.fillRect(0, Math.ceil(height * 0.52), width, Math.ceil(height * 0.48));
 
-      // Subtle flat floor strip at very bottom of the top box
-      ctx.fillStyle = '#c5e1ff';
-      ctx.fillRect(0, height - 6, width, 6);
+        // Subtle flat floor strip at very bottom of the top box
+        ctx.fillStyle = '#c5e1ff';
+        ctx.fillRect(0, height - 6, width, 6);
+      }
 
       // Swim pixel fish smoothly inside this box only
       const sorted = [...fishes].sort((a, b) => a.pixelSize - b.pixelSize);
@@ -317,7 +332,7 @@ export const TopFishBannerCanvas: React.FC<TopFishBannerCanvasProps> = ({ paused
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="absolute inset-0 h-full w-full pointer-events-none pixelated"
+      className={`absolute inset-0 h-full w-full pointer-events-none pixelated ${className}`}
     />
   );
 };

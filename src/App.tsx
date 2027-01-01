@@ -1083,13 +1083,13 @@ export function App() {
           />
         </div>
 
-        <p className="pt-2 border-t border-slate-200/70 text-[11px] leading-relaxed text-slate-500">
+        <p className="pt-2 border-t border-slate-300/60 text-[11px] leading-relaxed text-slate-700 font-medium text-glass-crisp">
           created by Tran Thi Huynh Thi (TOEIC LR 985/990, TOEIC SW 360/400){' '}
           <a
             href="https://www.facebook.com/flowandgrowenglish"
             target="_blank"
             rel="noopener noreferrer"
-            className="font-semibold text-[#196eef] hover:underline"
+            className="font-semibold text-[#0f4bb5] hover:underline"
           >
             @flowandgrowenglish
           </a>
@@ -1130,19 +1130,19 @@ export function App() {
 
         {/* Main Column */}
         <div className="flex-1 min-w-0 flex flex-col gap-5 pb-10">
-          {/* Clean Top Bar */}
-          <header className="glass-panel sticky top-3 lg:top-6 z-30 flex items-center justify-between gap-4 rounded-2xl px-4 sm:px-5 py-3 min-h-[60px] overflow-hidden">
-            <TopFishBannerCanvas paused={fishPaused} />
+          {/* Clean Top Bar (Glassmorphism matching left sidebar) */}
+          <header className="glass-sidebar sticky top-3 lg:top-6 z-30 flex items-center justify-between gap-4 rounded-2xl px-4 sm:px-5 py-3 min-h-[60px] overflow-hidden">
+            <TopFishBannerCanvas paused={fishPaused} transparentBg className="z-0" />
             <div className="relative z-10 flex items-center gap-3 min-w-0">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
                 aria-label="Mở menu điều hướng"
-                className="lg:hidden rounded-xl p-2 text-slate-700 hover:bg-[#eef6ff] hover:text-[#196eef]"
+                className="lg:hidden rounded-xl p-2 text-slate-700 hover:bg-white/60 hover:text-[#196eef] shrink-0"
               >
                 <Menu className="h-5 w-5" />
               </button>
-              <span className="text-sm font-semibold text-slate-900 truncate">
+              <span className="uppercase text-base sm:text-lg font-extrabold tracking-[0.06em] leading-normal py-0.5 text-[#0f3f9e] text-glass-crisp truncate">
                 {activeNavMeta.num}. {activeNavMeta.label}
               </span>
             </div>
