@@ -41,6 +41,7 @@ import { lookupFreeRootMnemonic } from '../utils/freeMnemonic';
 import {
   getEtymonlineUrl,
   getWiktionaryUrl,
+  isShallowEtymology,
   lookupOpenSourceEtymology,
 } from '../utils/freeEtymology';
 import { calculateFullTestScore } from '../utils/scoreConversion';
@@ -595,11 +596,19 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
             next.etymologyVi = result.etymologyVi;
             next.etymologySource = 'wiktionary';
           }
-          // Fill mnemonic from Wiktionary root breakdown if no local curated entry exists
+          // Fill/upgrade mnemonic from deep Wiktionary root breakdown if no local curated entry exists
+          // or if the existing mnemonic is a shallow surface split (e.g. COMPOST + -ABLE)
+          const wasShallow = isShallowEtymology(prev.etymology, prev.mnemonic);
+          const deepIsBetter =
+            Boolean(result.breakdown) && !isShallowEtymology(result.etymology, result.breakdown);
           const shouldFillMnemonic =
             result.breakdown &&
-            ((!mnemonicManuallyEditedRef.current && localSource !== 'local' && (!prev.mnemonic.trim() || localSource === 'rules' || prev.etymologySource === 'wiktionary')) ||
-              (force && localSource !== 'local'));
+            ((!mnemonicManuallyEditedRef.current &&
+              (wasShallow && deepIsBetter
+                ? true
+                : localSource !== 'local' &&
+                  (!prev.mnemonic.trim() || localSource === 'rules' || prev.etymologySource === 'wiktionary'))) ||
+              (force && (localSource !== 'local' || (wasShallow && deepIsBetter))));
           if (shouldFillMnemonic) {
             next.mnemonic = result.breakdown;
             next.etymologySource = 'wiktionary';
@@ -1671,6 +1680,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                         href={getEtymonlineUrl(vForm.word)}
                         target="_blank"
                         rel="noopener noreferrer"
+                        title="Etymonline chặn tra cứu tự động (403/CORS) — bấm để mở trực tiếp"
                         className="inline-flex items-center gap-0.5 font-semibold text-[#1155c7] hover:underline"
                       >
                         <span>Etymonline</span>

@@ -23,6 +23,7 @@ import { speakEnglish } from '../utils/speech';
 import { lookupFreeRootMnemonic } from '../utils/freeMnemonic';
 import {
   getEtymonlineUrl,
+  isShallowEtymology,
   lookupOpenSourceEtymology,
   translateEtymologyStructureVi,
 } from '../utils/freeEtymology';
@@ -38,6 +39,7 @@ interface VocabBankViewProps {
   onDeleteVocab: (id: string) => void;
   onPatchVocab?: (id: string, patch: Partial<VocabItem>) => void;
   onAddParaphrase: (item: Omit<ParaphraseItem, 'id'>) => void;
+  onUpdateParaphrase?: (id: string, item: Omit<ParaphraseItem, 'id'>) => void;
   onDeleteParaphrase: (id: string) => void;
   onOpenFlashcards: (unit?: string) => void;
   onOpenParaphraseGame: () => void;
@@ -58,6 +60,7 @@ export const VocabBankView: React.FC<VocabBankViewProps> = ({
   onDeleteVocab,
   onPatchVocab,
   onAddParaphrase,
+  onUpdateParaphrase,
   onDeleteParaphrase,
   onOpenFlashcards,
   onOpenParaphraseGame,
@@ -75,15 +78,24 @@ export const VocabBankView: React.FC<VocabBankViewProps> = ({
   const [batchProgress, setBatchProgress] = useState<{ done: number; total: number } | null>(null);
   const batchStopRef = useRef(false);
 
-  // Quick-add paraphrase form
+  // Quick-add / edit paraphrase form
   const [showParaForm, setShowParaForm] = useState(false);
+  const [editingParaId, setEditingParaId] = useState<string | null>(null);
   const [paraExpr, setParaExpr] = useState('');
   const [paraEq, setParaEq] = useState('');
-  const [paraPart, setParaPart] = useState<ToeicPart>('Part 3');
+  const [paraPart, setParaPart] = useState<ParaphraseItem['part']>('Part 3');
   const [paraContext, setParaContext] = useState('');
+  const paraFormRef = useRef<HTMLFormElement | null>(null);
 
   const missingEtyItems = useMemo(
-    () => vocabItems.filter((v) => !v.etymology?.trim() || !v.etymologyVi?.trim() || !v.mnemonic?.trim()),
+    () =>
+      vocabItems.filter(
+        (v) =>
+          !v.etymology?.trim() ||
+          !v.etymologyVi?.trim() ||
+          !v.mnemonic?.trim() ||
+          isShallowEtymology(v.etymology, v.mnemonic)
+      ),
     [vocabItems]
   );
 
@@ -94,9 +106,17 @@ export const VocabBankView: React.FC<VocabBankViewProps> = ({
       const local = lookupFreeRootMnemonic(item.word, item.pos, item.meaning);
       const open = await lookupOpenSourceEtymology(item.word, item.meaning);
       const patch: Partial<VocabItem> = {};
+      const wasShallow = isShallowEtymology(item.etymology, item.mnemonic);
       if (!item.mnemonic?.trim()) {
-        if (local?.mnemonic) patch.mnemonic = local.mnemonic;
-        else if (open?.breakdown) patch.mnemonic = open.breakdown;
+        if (open?.breakdown && !isShallowEtymology(open.etymology, open.breakdown)) {
+          patch.mnemonic = open.breakdown;
+        } else if (local?.mnemonic) {
+          patch.mnemonic = local.mnemonic;
+        } else if (open?.breakdown) {
+          patch.mnemonic = open.breakdown;
+        }
+      } else if (wasShallow && open?.breakdown && open.breakdown !== item.mnemonic) {
+        patch.mnemonic = open.breakdown;
       }
       if (open?.etymology) {
         patch.etymology = open.etymology;
@@ -132,7 +152,7 @@ export const VocabBankView: React.FC<VocabBankViewProps> = ({
       await enrichSingleVocab(queue[i]);
       setBatchProgress({ done: i + 1, total: queue.length });
       if (i + 1 < queue.length && !batchStopRef.current) {
-        await new Promise((r) => window.setTimeout(r, 180));
+        await new Promise((r) => window.setTimeout(r, 500));
       }
     }
     setBatchProgress(null);
@@ -199,19 +219,42 @@ export const VocabBankView: React.FC<VocabBankViewProps> = ({
     });
   }, [paraphrases, search]);
 
+  const resetParaForm = () => {
+    setEditingParaId(null);
+    setParaExpr('');
+    setParaEq('');
+    setParaPart('Part 3');
+    setParaContext('');
+    setShowParaForm(false);
+  };
+
+  const handleStartEditPara = (item: ParaphraseItem) => {
+    setEditingParaId(item.id);
+    setParaExpr(item.expression);
+    setParaEq(item.paraphrase);
+    setParaPart(item.part);
+    setParaContext(item.context || '');
+    setShowParaForm(true);
+    window.setTimeout(() => {
+      paraFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 30);
+  };
+
   const handleSavePara = (e: React.FormEvent) => {
     e.preventDefault();
     if (!paraExpr.trim() || !paraEq.trim()) return;
-    onAddParaphrase({
+    const payload = {
       expression: paraExpr.trim(),
       paraphrase: paraEq.trim(),
       part: paraPart,
       context: paraContext.trim(),
-    });
-    setParaExpr('');
-    setParaEq('');
-    setParaContext('');
-    setShowParaForm(false);
+    };
+    if (editingParaId && onUpdateParaphrase) {
+      onUpdateParaphrase(editingParaId, payload);
+    } else {
+      onAddParaphrase(payload);
+    }
+    resetParaForm();
   };
 
   const toggleReveal = (id: string) => {
@@ -288,7 +331,20 @@ export const VocabBankView: React.FC<VocabBankViewProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setShowParaForm((s) => !s)}
+                  onClick={() => {
+                    if (showParaForm && editingParaId) {
+                      resetParaForm();
+                    } else if (showParaForm) {
+                      resetParaForm();
+                    } else {
+                      setEditingParaId(null);
+                      setParaExpr('');
+                      setParaEq('');
+                      setParaPart('Part 3');
+                      setParaContext('');
+                      setShowParaForm(true);
+                    }
+                  }}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-[#196eef] px-3.5 py-2 text-sm font-semibold text-white hover:bg-[#1155c7] transition-colors whitespace-nowrap shrink-0"
                 >
                   <Plus className="h-4 w-4" />
@@ -406,48 +462,68 @@ export const VocabBankView: React.FC<VocabBankViewProps> = ({
           )}
         </div>
 
-        {/* Inline add paraphrase form */}
+        {/* Inline add/edit paraphrase form */}
         {subTab === 'paraphrase' && showParaForm && (
-          <form onSubmit={handleSavePara} className="mt-4 pt-4 border-t border-slate-200/80 grid grid-cols-1 sm:grid-cols-4 gap-3">
-            <input
-              type="text"
-              required
-              value={paraExpr}
-              onChange={(e) => setParaExpr(e.target.value)}
-              placeholder="Cụm gốc (vd: postpone)"
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-[#196eef] focus:outline-none"
-            />
-            <input
-              type="text"
-              required
-              value={paraEq}
-              onChange={(e) => setParaEq(e.target.value)}
-              placeholder="Paraphrase (vd: put off / delay)"
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-[#196eef] focus:outline-none"
-            />
-            <input
-              type="text"
-              value={paraContext}
-              onChange={(e) => setParaContext(e.target.value)}
-              placeholder="Ví dụ ngắn (tùy chọn)"
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-[#196eef] focus:outline-none"
-            />
-            <div className="flex items-center gap-2">
-              <select
-                value={paraPart}
-                onChange={(e) => setParaPart(e.target.value as ToeicPart)}
-                className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-sm focus:border-[#196eef] focus:outline-none"
-              >
-                {ALL_PARTS.map((p) => (
-                  <option key={p} value={p}>{p}</option>
-                ))}
-              </select>
-              <button
-                type="submit"
-                className="flex-1 rounded-xl bg-[#196eef] px-3 py-2 text-sm font-semibold text-white hover:bg-[#1155c7] transition-colors whitespace-nowrap"
-              >
-                Lưu cặp
-              </button>
+          <form
+            ref={paraFormRef}
+            onSubmit={handleSavePara}
+            className="mt-4 pt-4 border-t border-slate-200/80 space-y-2.5"
+          >
+            {editingParaId && (
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold text-[#1155c7]">Đang sửa cặp paraphrase</span>
+                <button
+                  type="button"
+                  onClick={resetParaForm}
+                  className="font-medium text-slate-500 hover:text-slate-800 hover:underline"
+                >
+                  Hủy sửa
+                </button>
+              </div>
+            )}
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <input
+                type="text"
+                required
+                value={paraExpr}
+                onChange={(e) => setParaExpr(e.target.value)}
+                placeholder="Cụm gốc (vd: postpone)"
+                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-[#196eef] focus:outline-none"
+              />
+              <input
+                type="text"
+                required
+                value={paraEq}
+                onChange={(e) => setParaEq(e.target.value)}
+                placeholder="Paraphrase (vd: put off / delay)"
+                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-[#196eef] focus:outline-none"
+              />
+              <input
+                type="text"
+                value={paraContext}
+                onChange={(e) => setParaContext(e.target.value)}
+                placeholder="Ví dụ ngắn (tùy chọn)"
+                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-[#196eef] focus:outline-none"
+              />
+              <div className="flex items-center gap-2">
+                <select
+                  value={paraPart}
+                  onChange={(e) => setParaPart(e.target.value as ParaphraseItem['part'])}
+                  className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-sm focus:border-[#196eef] focus:outline-none"
+                >
+                  {ALL_PARTS.map((p) => (
+                    <option key={p} value={p}>{p}</option>
+                  ))}
+                  <option value="Listening">Listening</option>
+                  <option value="Reading">Reading</option>
+                </select>
+                <button
+                  type="submit"
+                  className="flex-1 rounded-xl bg-[#196eef] px-3 py-2 text-sm font-semibold text-white hover:bg-[#1155c7] transition-colors whitespace-nowrap"
+                >
+                  {editingParaId ? 'Cập nhật' : 'Lưu cặp'}
+                </button>
+              </div>
             </div>
           </form>
         )}
@@ -621,7 +697,8 @@ export const VocabBankView: React.FC<VocabBankViewProps> = ({
                                         href={getEtymonlineUrl(v.word)}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="inline-flex items-center gap-0.5 font-medium text-slate-600 hover:text-[#1155c7] hover:underline"
+                                        title="Etymonline chặn tra cứu tự động (403/CORS) — bấm để mở trực tiếp"
+                                        className="inline-flex items-center gap-0.5 font-semibold text-[#1155c7] hover:underline"
                                       >
                                         <span>Etymonline</span>
                                         <ExternalLink className="h-2.5 w-2.5" />
@@ -700,14 +777,19 @@ export const VocabBankView: React.FC<VocabBankViewProps> = ({
                 <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold text-slate-500">
                   <th className="w-[24%] py-2.5 pl-4 pr-2">Cách nói trong bài</th>
                   <th className="w-[24%] py-2.5 px-2">Diễn đạt tương đương</th>
-                  <th className="w-[33%] py-2.5 px-2">Ngữ cảnh ví dụ</th>
+                  <th className="w-[30%] py-2.5 px-2">Ngữ cảnh ví dụ</th>
                   <th className="w-[11%] py-2.5 px-2">Part</th>
-                  <th className="w-[8%] py-2.5 pl-1 pr-3 text-right">Xóa</th>
+                  <th className="w-[11%] py-2.5 pl-1 pr-3 text-right">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200/70">
                 {filteredPara.map((p) => (
-                  <tr key={p.id} className="hover:bg-[#eef6ff]/45 transition-colors align-top">
+                  <tr
+                    key={p.id}
+                    className={`transition-colors align-top ${
+                      editingParaId === p.id ? 'bg-[#eef6ff]/80' : 'hover:bg-[#eef6ff]/45'
+                    }`}
+                  >
                     <td className="py-2.5 pl-4 pr-2 font-semibold text-slate-900 break-words">
                       <button
                         type="button"
@@ -722,14 +804,31 @@ export const VocabBankView: React.FC<VocabBankViewProps> = ({
                     <td className="py-2.5 px-2 text-slate-600 break-words">{p.context || '—'}</td>
                     <td className="py-2.5 px-2 text-slate-600">{p.part}</td>
                     <td className="py-2.5 pl-1 pr-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => onDeleteParaphrase(p.id)}
-                        aria-label="Xóa paraphrase"
-                        className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition-colors"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      <div className="inline-flex items-center justify-end gap-1">
+                        {onUpdateParaphrase && (
+                          <button
+                            type="button"
+                            onClick={() => handleStartEditPara(p)}
+                            aria-label="Sửa paraphrase"
+                            title="Sửa paraphrase"
+                            className="rounded-lg p-1 text-slate-400 hover:bg-[#eef6ff] hover:text-[#196eef] transition-colors"
+                          >
+                            <Edit3 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (editingParaId === p.id) resetParaForm();
+                            onDeleteParaphrase(p.id);
+                          }}
+                          aria-label="Xóa paraphrase"
+                          title="Xóa paraphrase"
+                          className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition-colors"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}

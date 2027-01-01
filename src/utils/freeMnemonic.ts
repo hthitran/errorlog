@@ -3000,6 +3000,170 @@ export function lookupFreeRootMnemonic(
   return null;
 }
 
+const LATIN_LEMMA_VI: Record<string, string> = {
+  // High-frequency Latin prefixes & particles
+  prae: 'trước',
+  pre: 'trước',
+  con: 'cùng nhau',
+  com: 'cùng nhau',
+  col: 'cùng nhau',
+  cor: 'cùng nhau',
+  co: 'cùng nhau',
+  dis: 'tách ra / ngược lại',
+  dif: 'tách ra',
+  ex: 'ra ngoài',
+  ab: 'rời xa',
+  abs: 'rời xa',
+  ad: 'hướng tới',
+  ac: 'hướng tới',
+  af: 'hướng tới',
+  ag: 'hướng tới',
+  al: 'hướng tới',
+  ap: 'hướng tới',
+  ar: 'hướng tới',
+  as: 'hướng tới',
+  at: 'hướng tới',
+  de: 'xuống / rời bỏ',
+  in: 'vào trong / không',
+  im: 'vào trong / không',
+  il: 'không / vào trong',
+  ir: 'không / vào trong',
+  inter: 'giữa',
+  intra: 'bên trong',
+  ob: 'đối diện / chống lại',
+  op: 'đối diện / chống lại',
+  oc: 'đối diện',
+  per: 'xuyên qua / hoàn toàn',
+  post: 'sau',
+  pro: 'về phía trước / thay cho',
+  re: 'lại / trở về',
+  se: 'tách riêng',
+  sub: 'dưới',
+  suc: 'dưới',
+  suf: 'dưới',
+  sug: 'dưới',
+  sup: 'dưới',
+  sus: 'dưới / nâng lên',
+  super: 'trên / vượt quá',
+  trans: 'xuyên qua / sang bên kia',
+  tra: 'xuyên qua',
+  ultra: 'vượt quá',
+  ambi: 'hai bên / xung quanh',
+  circum: 'xung quanh',
+  contra: 'chống lại',
+  extra: 'bên ngoài',
+  // Core Latin/Greek root lemmas (macron-stripped)
+  pono: 'đặt',
+  compono: 'đặt cùng nhau, ghép lại',
+  cedo: 'đi / nhường',
+  praecedo: 'đi trước',
+  duco: 'dẫn dắt',
+  facio: 'làm',
+  fero: 'mang / đem',
+  mitto: 'gửi / thả',
+  specio: 'nhìn / quan sát',
+  teneo: 'giữ',
+  traho: 'kéo',
+  verto: 'xoay / đổi',
+  venio: 'đến',
+  video: 'nhìn thấy',
+  scribo: 'viết',
+  struo: 'xây dựng',
+  porto: 'mang / chở',
+  premo: 'ấn / ép',
+  rego: 'cai quản / chỉ dẫn',
+  servo: 'giữ / phục vụ',
+  solvo: 'tháo gỡ / giải quyết',
+  sto: 'đứng',
+  tendo: 'kéo căng / hướng tới',
+  capio: 'nắm / nhận',
+  claudo: 'đóng',
+  curro: 'chạy',
+  dico: 'nói',
+  ago: 'làm / đẩy',
+  cado: 'rơi',
+  credo: 'tin',
+  do: 'cho / trao',
+  eo: 'đi',
+  gero: 'mang / thực hiện',
+  iacio: 'ném',
+  jacio: 'ném',
+  lego: 'chọn / đọc',
+  loquor: 'nói',
+  moveo: 'chuyển động',
+  pello: 'đẩy',
+  pendo: 'treo / cân / trả',
+  plico: 'gấp / xếp',
+  probo: 'thử / chứng minh',
+  quaero: 'hỏi / tìm kiếm',
+  rumpo: 'phá vỡ',
+  sequor: 'theo sau',
+  sedeo: 'ngồi',
+  signo: 'đánh dấu',
+  spondeo: 'đáp / hứa',
+  sumo: 'lấy / dùng',
+  tango: 'chạm',
+  voco: 'gọi',
+  volvo: 'cuộn / xoay',
+  ubi: 'nơi nào',
+  ubique: 'khắp nơi',
+  que: 'mỗi, và',
+  habeo: 'có / giữ',
+  scio: 'biết',
+  muto: 'thay đổi',
+  nosco: 'biết / nhận ra',
+  pareo: 'xuất hiện / vâng lời',
+  patior: 'chịu đựng',
+  pleo: 'lấp đầy',
+  prehendo: 'nắm bắt',
+  puto: 'nghĩ / tính toán',
+  salio: 'nhảy',
+  sentio: 'cảm nhận',
+  sisto: 'đứng vững',
+  stringo: 'siết chặt',
+  tribuo: 'trao / đóng góp',
+  valeo: 'có giá trị / mạnh',
+  vivo: 'sống',
+  pes: 'bàn chân',
+  pedis: 'bàn chân',
+  expedio: 'gỡ chân ra, giải phóng',
+  impedio: 'vướng chân, cản trở',
+  opus: 'công việc',
+  finis: 'giới hạn / kết thúc',
+  forma: 'hình dạng',
+  lux: 'ánh sáng',
+  nomen: 'tên',
+  pars: 'phần',
+  passus: 'bước chân',
+  tempus: 'thời gian',
+  terra: 'đất',
+  via: 'con đường',
+  vita: 'cuộc sống',
+  vox: 'giọng nói',
+  annus: 'năm',
+  aqua: 'nước',
+  caput: 'đầu',
+  cordis: 'trái tim',
+  corpus: 'cơ thể',
+  fides: 'niềm tin',
+  gradus: 'bước / cấp độ',
+  gratia: 'lòng biết ơn',
+  lex: 'luật',
+  manus: 'bàn tay',
+  mens: 'tâm trí',
+  modus: 'cách thức / mức độ',
+  mors: 'cái chết',
+  natura: 'tự nhiên',
+  novus: 'mới',
+  omnis: 'tất cả',
+  ordo: 'trật tự',
+  ratio: 'lý do / tỉ lệ',
+  rex: 'vua',
+  socius: 'bạn đồng hành',
+  unus: 'một',
+  verus: 'thật',
+};
+
 /**
  * Look up a Vietnamese gloss for a single morpheme (prefix like "un-", suffix like "-ment",
  * Latin/Greek root like "struct", or common English stem like "precedent").
@@ -3009,11 +3173,18 @@ export function glossMorpheme(rawToken: string): string {
   const token = rawToken.trim().toLowerCase().replace(/^[*]+/, '');
   if (!token) return '';
 
-  // Prefix form: "un-", "re-", "pre-"
+  const stripDiacritics = (s: string) =>
+    s
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z]/g, '');
+
+  // Prefix form: "un-", "re-", "pre-", "prae-", "con-"
   if (token.endsWith('-') && token.length > 1) {
-    const bare = token.slice(0, -1);
+    const bare = stripDiacritics(token.slice(0, -1));
     const pRule = PREFIX_RULES.find((r) => r.affix === bare);
     if (pRule) return pRule.meaning;
+    if (LATIN_LEMMA_VI[bare]) return LATIN_LEMMA_VI[bare];
     const rootHit = ROOT_RULES.find((r) => r.root === bare);
     if (rootHit) return rootHit.meaning;
     return '';
@@ -3021,7 +3192,7 @@ export function glossMorpheme(rawToken: string): string {
 
   // Suffix form: "-ment", "-tion", "-ous"
   if (token.startsWith('-') && token.length > 1) {
-    const bare = token.slice(1);
+    const bare = stripDiacritics(token.slice(1));
     const sRule = SUFFIX_RULES.find((r) => r.affix === bare);
     if (sRule) return sRule.meaning;
     if (bare === 'ed') return 'quá khứ / tính từ';
@@ -3034,24 +3205,26 @@ export function glossMorpheme(rawToken: string): string {
   const local = LOCAL_ROOT_MNEMONICS[token];
   if (local) return shortLocalGloss(local);
   if (COMMON_STEMS[token]) return COMMON_STEMS[token];
+  if (LATIN_LEMMA_VI[token]) return LATIN_LEMMA_VI[token];
   const rRule = ROOT_RULES.find((r) => r.root === token);
   if (rRule) return rRule.meaning;
   const pRule = PREFIX_RULES.find((r) => r.affix === token);
   if (pRule) return pRule.meaning;
 
-  // Strip a trailing Latin/English verb ending like -ere, -are, -ire, -ō
-  const cleanLatin = token
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z]/g, '');
-  if (cleanLatin && cleanLatin !== token) {
-    const latinRoot = ROOT_RULES.find((r) => r.root === cleanLatin);
-    if (latinRoot) return latinRoot.meaning;
-    const latinStem = COMMON_STEMS[cleanLatin];
-    if (latinStem) return latinStem;
+  // Strip Latin/Greek macrons & diacritics (e.g. "pōnō" -> "pono", "cēdō" -> "cedo")
+  const cleanLatin = stripDiacritics(token);
+  if (cleanLatin) {
+    if (LATIN_LEMMA_VI[cleanLatin]) return LATIN_LEMMA_VI[cleanLatin];
+    if (cleanLatin !== token) {
+      const latinRoot = ROOT_RULES.find((r) => r.root === cleanLatin);
+      if (latinRoot) return latinRoot.meaning;
+      const latinStem = COMMON_STEMS[cleanLatin];
+      if (latinStem) return latinStem;
+    }
   }
   const stemMatch = cleanLatin.replace(/(?:ere|are|ire|ari|us|um|is|es|o)$/, '');
   if (stemMatch.length >= 3) {
+    if (LATIN_LEMMA_VI[stemMatch]) return LATIN_LEMMA_VI[stemMatch];
     const sRoot = ROOT_RULES.find((r) => r.root === stemMatch);
     if (sRoot) return sRoot.meaning;
   }

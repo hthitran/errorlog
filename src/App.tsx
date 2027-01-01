@@ -534,6 +534,14 @@ export function App() {
     showToast(`Đã thêm cặp paraphrase "${item.expression}".`);
   };
 
+  const handleUpdateParaphrase = (id: string, item: Omit<ParaphraseItem, 'id'>) => {
+    setState((prev) => ({
+      ...prev,
+      paraphrases: prev.paraphrases.map((p) => (p.id === id ? { ...item, id } : p)),
+    }));
+    showToast(`Đã cập nhật cặp paraphrase "${item.expression}".`);
+  };
+
   const handleDeleteParaphrase = (id: string) => {
     setState((prev) => ({ ...prev, paraphrases: prev.paraphrases.filter((p) => p.id !== id) }));
     showToast('Đã xóa cặp paraphrase.', 'info');
@@ -1278,6 +1286,7 @@ export function App() {
                 onDeleteVocab={handleDeleteVocab}
                 onPatchVocab={handlePatchVocab}
                 onAddParaphrase={handleAddParaphrase}
+                onUpdateParaphrase={handleUpdateParaphrase}
                 onDeleteParaphrase={handleDeleteParaphrase}
                 onOpenFlashcards={(unit) => {
                   setFlashcardInitialMode('flashcard');
