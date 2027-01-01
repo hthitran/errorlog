@@ -93,6 +93,7 @@ export interface VocabItem {
   antonym: string;
   wordFamily: string;
   example: string;
+  clozeTarget?: string;
   mnemonic: string;
   source: ToeicPart;
   unit?: string;

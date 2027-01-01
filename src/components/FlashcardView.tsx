@@ -41,11 +41,25 @@ function shuffle<T>(arr: T[]): T[] {
   return copy;
 }
 
-function maskWordInSentence(sentence: string, word: string): string {
-  if (!sentence || !word) return `The word means: _____`;
-  const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const regex = new RegExp(`\\b${escaped}[a-z]*\\b`, 'i');
-  if (regex.test(sentence)) return sentence.replace(regex, '_____');
+function getClozeTarget(item: VocabItem): string {
+  return (item.clozeTarget?.trim() || item.word).trim();
+}
+
+function normalizeAnswer(str: string): string {
+  return str.trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+function maskWordInSentence(sentence: string, target: string): string {
+  if (!sentence || !target) return `The word means: _____`;
+  const cleanTarget = target.trim();
+  const escaped = cleanTarget.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+  const exactRegex = new RegExp(`(?<![a-zA-Z])${escaped}(?![a-zA-Z])`, 'i');
+  if (exactRegex.test(sentence)) return sentence.replace(exactRegex, '_____');
+  // Fallback for inflected single-word forms (e.g., postpone -> postponed)
+  if (!/\s/.test(cleanTarget)) {
+    const inflectRegex = new RegExp(`\\b${escaped}[a-z]*\\b`, 'i');
+    if (inflectRegex.test(sentence)) return sentence.replace(inflectRegex, '_____');
+  }
   return `${sentence} (_____)`;
 }
 
@@ -297,12 +311,14 @@ export const FlashcardView: React.FC<FlashcardViewProps> = ({
     e.preventDefault();
     const item = clozeList[clozeIdx];
     if (!item || clozeResult !== 'idle') return;
-    const isOk = clozeInput.trim().toLowerCase() === item.word.trim().toLowerCase();
+    if (!clozeInput.trim()) return;
+    const target = getClozeTarget(item);
+    const isOk = normalizeAnswer(clozeInput) === normalizeAnswer(target);
     setClozeResult(isOk ? 'correct' : 'wrong');
     onRateVocab(item.id, isOk ? 4 : 1);
     playSoftSound(isOk ? 'good' : 'oops', soundOn);
     if (isOk) {
-      speakEnglish(item.word);
+      speakEnglish(target);
       if (clozeIdx + 1 === clozeList.length) onCelebrate();
     }
   };
@@ -694,90 +710,115 @@ export const FlashcardView: React.FC<FlashcardViewProps> = ({
                 Luyện vòng mới
               </button>
             </div>
-          ) : (
-            <div className="w-full max-w-xl space-y-5">
-              <div className="flex items-center justify-between text-xs text-slate-500 tabular-nums">
-                <span>Điền từ vào ngữ cảnh TOEIC</span>
-                <span>Câu {clozeIdx + 1}/{clozeList.length}</span>
-              </div>
-              <div className="rounded-2xl bg-white border border-slate-200 p-6 space-y-3">
-                <p className="text-lg font-medium leading-relaxed text-slate-900">
-                  “{maskWordInSentence(clozeList[clozeIdx].example, clozeList[clozeIdx].word)}”
-                </p>
-                <p className="text-sm text-[#1155c7] font-semibold">
-                  Nghĩa: {clozeList[clozeIdx].meaning} ({clozeList[clozeIdx].pos})
-                </p>
-                {clozeHint && (
-                  <p className="text-xs text-[#e86007] font-medium">
-                    Gợi ý chữ cái: {clozeList[clozeIdx].word.slice(0, 2)}... ({clozeList[clozeIdx].word.length} ký tự)
-                  </p>
-                )}
-              </div>
-
-              <form onSubmit={handleClozeCheck} className="flex flex-col sm:flex-row gap-2.5">
-                <input
-                  type="text"
-                  autoFocus
-                  disabled={clozeResult !== 'idle'}
-                  value={clozeInput}
-                  onChange={(e) => setClozeInput(e.target.value)}
-                  placeholder="Gõ từ tiếng Anh còn thiếu..."
-                  className="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-base text-slate-900 focus:border-[#196eef] focus:outline-none"
-                />
-                {clozeResult === 'idle' ? (
-                  <button
-                    type="submit"
-                    className="rounded-xl bg-[#196eef] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1155c7]"
-                  >
-                    Kiểm tra
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setClozeIdx((i) => i + 1);
-                      setClozeInput('');
-                      setClozeResult('idle');
-                      setClozeHint(false);
-                    }}
-                    className="rounded-xl bg-[#ff7b1c] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#e86007]"
-                  >
-                    Câu tiếp theo →
-                  </button>
-                )}
-              </form>
-
-              {clozeResult === 'idle' && (
-                <button
-                  type="button"
-                  onClick={() => setClozeHint(true)}
-                  className="text-xs font-medium text-[#196eef] hover:underline"
-                >
-                  Hiện gợi ý chữ cái đầu
-                </button>
-              )}
-
-              {clozeResult !== 'idle' && (
-                <div className="flex items-start gap-2.5 text-sm animate-pop-in">
-                  {clozeResult === 'correct' ? (
-                    <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" />
-                  ) : (
-                    <XCircle className="h-5 w-5 text-rose-600 shrink-0 mt-0.5" />
-                  )}
-                  <div>
-                    <p className={`font-semibold ${clozeResult === 'correct' ? 'text-emerald-700' : 'text-rose-700'}`}>
-                      {clozeResult === 'correct'
-                        ? `Chính xác! ${clozeList[clozeIdx].word}`
-                        : `Đáp án đúng là: ${clozeList[clozeIdx].word}`}
-                    </p>
-                    {clozeList[clozeIdx].mnemonic && (
-                      <p className="text-xs text-slate-600 mt-1">Mẹo nhớ: {clozeList[clozeIdx].mnemonic}</p>
-                    )}
-                  </div>
+          ) : (() => {
+            const currentItem = clozeList[clozeIdx];
+            const target = getClozeTarget(currentItem);
+            return (
+              <div className="w-full max-w-xl space-y-5">
+                <div className="flex items-center justify-between text-xs text-slate-500 tabular-nums">
+                  <span>Điền từ vào ngữ cảnh TOEIC</span>
+                  <span>Câu {clozeIdx + 1}/{clozeList.length}</span>
                 </div>
-              )}
-            </div>
-          )}
+                <div className="rounded-2xl bg-white border border-slate-200 p-6 space-y-3">
+                  <p className="text-lg font-medium leading-relaxed text-slate-900">
+                    “{maskWordInSentence(currentItem.example, target)}”
+                  </p>
+                  <p className="text-sm text-[#1155c7] font-semibold">
+                    Nghĩa: {currentItem.meaning} ({currentItem.pos})
+                  </p>
+                  {clozeHint && (
+                    <p className="text-xs text-[#e86007] font-medium">
+                      Gợi ý chữ cái: {target.slice(0, 2)}... ({target.length} ký tự)
+                    </p>
+                  )}
+                </div>
+
+                <form onSubmit={handleClozeCheck} className="flex flex-col sm:flex-row gap-2.5">
+                  <input
+                    key={currentItem.id}
+                    type="text"
+                    autoFocus
+                    disabled={clozeResult !== 'idle'}
+                    value={clozeInput}
+                    onChange={(e) => setClozeInput(e.target.value)}
+                    placeholder="Gõ từ tiếng Anh còn thiếu..."
+                    className="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-base text-slate-900 focus:border-[#196eef] focus:outline-none"
+                  />
+                  {clozeResult === 'idle' ? (
+                    <button
+                      type="submit"
+                      disabled={!clozeInput.trim()}
+                      className="rounded-xl bg-[#196eef] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1155c7] disabled:bg-slate-200 disabled:text-slate-400 transition-colors"
+                    >
+                      Kiểm tra
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setClozeIdx((i) => i + 1);
+                        setClozeInput('');
+                        setClozeResult('idle');
+                        setClozeHint(false);
+                      }}
+                      className="rounded-xl bg-[#ff7b1c] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#e86007]"
+                    >
+                      Câu tiếp theo →
+                    </button>
+                  )}
+                </form>
+
+                {clozeResult === 'idle' && (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setClozeHint(true)}
+                      className="text-xs font-medium text-[#196eef] hover:underline"
+                    >
+                      Hiện gợi ý chữ cái đầu
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setClozeIdx((i) => i + 1);
+                        setClozeInput('');
+                        setClozeResult('idle');
+                        setClozeHint(false);
+                      }}
+                      className="text-xs font-medium text-slate-500 hover:text-slate-800 hover:underline"
+                    >
+                      Bỏ qua câu này
+                    </button>
+                  </div>
+                )}
+
+                {clozeResult !== 'idle' && (
+                  <div className="flex items-start gap-2.5 text-sm animate-pop-in">
+                    {clozeResult === 'correct' ? (
+                      <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" />
+                    ) : (
+                      <XCircle className="h-5 w-5 text-rose-600 shrink-0 mt-0.5" />
+                    )}
+                    <div>
+                      <p className={`font-semibold ${clozeResult === 'correct' ? 'text-emerald-700' : 'text-rose-700'}`}>
+                        {clozeResult === 'correct'
+                          ? `Chính xác! ${target}`
+                          : `Đáp án đúng là: ${target}`}
+                        {normalizeAnswer(target) !== normalizeAnswer(currentItem.word) && (
+                          <span className="ml-1.5 font-normal text-xs text-slate-500">
+                            (từ gốc: {currentItem.word})
+                          </span>
+                        )}
+                      </p>
+                      {currentItem.mnemonic && (
+                        <p className="text-xs text-slate-600 mt-1">Mẹo nhớ: {currentItem.mnemonic}</p>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </section>
       )}
 

@@ -203,9 +203,12 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
     antonym: '',
     wordFamily: '',
     example: '',
+    clozeTarget: '',
     mnemonic: '',
     source: 'Part 5' as ToeicPart,
   });
+  const exampleInputRef = useRef<HTMLInputElement | null>(null);
+  const [selectedExampleText, setSelectedExampleText] = useState('');
 
   // Auto Cambridge US IPA lookup state (zero API key, browser-side)
   const [ipaStatus, setIpaStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
@@ -359,7 +362,10 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
       const { id: _id, srs: _srs, ...rest } = editingVocab;
       void _id;
       void _srs;
-      setVForm(rest);
+      setVForm({
+        ...rest,
+        clozeTarget: rest.clozeTarget || '',
+      });
     } else {
       setVForm({
         word: '',
@@ -371,10 +377,12 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
         antonym: '',
         wordFamily: '',
         example: '',
+        clozeTarget: '',
         mnemonic: '',
         source: 'Part 5',
       });
     }
+    setSelectedExampleText('');
 
     if (editingGrammar) {
       setGForm({
@@ -1228,7 +1236,13 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
             className="mt-5 space-y-3.5"
             onSubmit={(e) => {
               e.preventDefault();
-              onSaveVocab(vForm, editingVocab?.id);
+              onSaveVocab(
+                {
+                  ...vForm,
+                  clozeTarget: vForm.clozeTarget.trim() || undefined,
+                },
+                editingVocab?.id
+              );
               onClose();
             }}
           >
@@ -1363,9 +1377,87 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
               </div>
             </div>
 
-            <div>
-              <label className={LABEL_CLS}>Câu ví dụ</label>
-              <input type="text" value={vForm.example} onChange={(e) => setVForm({ ...vForm, example: e.target.value })} placeholder="We had to postpone the meeting until Friday." className={INPUT_CLS} />
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className={LABEL_CLS.replace('mb-1', 'mb-0')}>Câu ví dụ</label>
+                <div className="flex items-center gap-2">
+                  {vForm.example.trim() && (
+                    <button
+                      type="button"
+                      disabled={!selectedExampleText}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        if (!selectedExampleText) return;
+                        setVForm((prev) => ({ ...prev, clozeTarget: selectedExampleText }));
+                        setSelectedExampleText('');
+                      }}
+                      className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold transition-colors ${
+                        selectedExampleText
+                          ? 'bg-[#196eef] text-white hover:bg-[#1155c7]'
+                          : 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                      }`}
+                    >
+                      {selectedExampleText
+                        ? `Đánh dấu “${selectedExampleText.length > 22 ? `${selectedExampleText.slice(0, 22)}…` : selectedExampleText}”`
+                        : 'Bôi đen từ để đánh dấu chỗ trống'}
+                    </button>
+                  )}
+                  {vForm.clozeTarget && (
+                    <button
+                      type="button"
+                      onClick={() => setVForm((prev) => ({ ...prev, clozeTarget: '' }))}
+                      className="text-[11px] font-medium text-rose-600 hover:underline"
+                    >
+                      Xóa đánh dấu
+                    </button>
+                  )}
+                </div>
+              </div>
+              <input
+                ref={exampleInputRef}
+                type="text"
+                value={vForm.example}
+                onChange={(e) => {
+                  const nextEx = e.target.value;
+                  setVForm((prev) => ({
+                    ...prev,
+                    example: nextEx,
+                    clozeTarget:
+                      prev.clozeTarget && nextEx.toLowerCase().includes(prev.clozeTarget.toLowerCase())
+                        ? prev.clozeTarget
+                        : '',
+                  }));
+                }}
+                onSelect={() => {
+                  const el = exampleInputRef.current;
+                  if (!el) return;
+                  const s = el.selectionStart ?? 0;
+                  const end = el.selectionEnd ?? 0;
+                  const picked = el.value.slice(s, end).trim();
+                  setSelectedExampleText(picked);
+                }}
+                onBlur={() => {
+                  window.setTimeout(() => setSelectedExampleText(''), 150);
+                }}
+                placeholder="We had to postpone the meeting until Friday."
+                className={INPUT_CLS}
+              />
+              {vForm.example.trim() && vForm.clozeTarget.trim() && (() => {
+                const escaped = vForm.clozeTarget
+                  .trim()
+                  .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+                  .replace(/\s+/g, '\\s+');
+                const preview = vForm.example.replace(
+                  new RegExp(`(?<![a-zA-Z])${escaped}(?![a-zA-Z])`, 'i'),
+                  '_____'
+                );
+                return (
+                  <p className="rounded-lg bg-[#eef6ff] px-2.5 py-1.5 text-xs text-[#1155c7]">
+                    Xem trước điền từ: <span className="font-semibold">“{preview}”</span>{' '}
+                    <span className="text-slate-500">(đáp án: {vForm.clozeTarget})</span>
+                  </p>
+                );
+              })()}
             </div>
 
             <div>
