@@ -122,25 +122,25 @@ export const TopFishBannerCanvas: React.FC<TopFishBannerCanvasProps> = ({ paused
 
     const spawnFish = (index: number, isMini: boolean, compact: boolean): FishEntity => {
       const dir: 1 | -1 = index % 3 === 0 ? -1 : 1;
-      const pixelSize = compact ? 2 : isMini ? 2 : index % 2 === 0 ? 3 : 2;
-      const pad = compact ? 12 : 16;
-      const span = Math.max(12, height - pad * 2);
-      const yBand = pad + ((index * 0.31) % 1) * span;
+      const pixelSize = isMini ? 2 : compact ? 3 : 3;
+      const pad = isMini ? 14 : 20;
+      const span = Math.max(10, height - pad * 2);
+      const yBand = pad + ((index * 0.37) % 1) * span;
       return {
         x: Math.random() * (width + 100) - 50,
         y: yBand,
         baseY: yBand,
-        speed: isMini ? 22 + Math.random() * 16 : 17 + Math.random() * 18,
+        speed: isMini ? 24 + Math.random() * 16 : 19 + Math.random() * 18,
         pixelSize,
         isMini,
         phase: Math.random() * Math.PI * 2,
-        amp: compact ? 3 + Math.random() * 4 : isMini ? 5 + Math.random() * 6 : 6 + Math.random() * 8,
+        amp: compact ? 3 + Math.random() * 3 : isMini ? 5 + Math.random() * 6 : 6 + Math.random() * 8,
         freq: 0.9 + Math.random() * 0.7,
         animTimer: Math.random() * 0.3,
         animFrame: index % 2,
         dir,
-        bubbleCooldown: 2 + Math.random() * 4,
-        alpha: compact ? 0.56 : isMini ? 0.52 : 0.64,
+        bubbleCooldown: 2 + Math.random() * 3.5,
+        alpha: isMini ? 0.88 : 0.96,
       };
     };
 
@@ -157,20 +157,20 @@ export const TopFishBannerCanvas: React.FC<TopFishBannerCanvasProps> = ({ paused
       ctx.imageSmoothingEnabled = false;
 
       if (fishes.length === 0) {
-        const bigCount = compact ? 3 : 4;
-        const miniCount = compact ? 3 : 4;
+        const bigCount = compact ? 4 : 5;
+        const miniCount = compact ? 4 : 5;
         for (let i = 0; i < bigCount; i++) fishes.push(spawnFish(i, false, compact));
         for (let i = 0; i < miniCount; i++) fishes.push(spawnFish(i + bigCount, true, compact));
       } else {
-        const pad = compact ? 12 : 16;
-        const span = Math.max(12, height - pad * 2);
         fishes.forEach((f, idx) => {
-          f.baseY = pad + ((idx * 0.31) % 1) * span;
+          const pad = f.isMini ? 14 : 20;
+          const span = Math.max(10, height - pad * 2);
+          f.baseY = pad + ((idx * 0.37) % 1) * span;
         });
       }
 
       if (bubbles.length === 0) {
-        const bCount = compact ? 8 : 12;
+        const bCount = compact ? 10 : 14;
         for (let i = 0; i < bCount; i++) {
           bubbles.push({
             x: Math.random() * width,
@@ -179,7 +179,7 @@ export const TopFishBannerCanvas: React.FC<TopFishBannerCanvasProps> = ({ paused
             vy: 12 + Math.random() * 14,
             vx: 4 + Math.random() * 5,
             phase: Math.random() * Math.PI * 2,
-            alpha: 0.45,
+            alpha: 0.72,
           });
         }
       }
@@ -209,14 +209,14 @@ export const TopFishBannerCanvas: React.FC<TopFishBannerCanvasProps> = ({ paused
     };
 
     const render = (dt: number) => {
-      // Crisp light flat-banded ocean background inside the top greeting card (zero gradients)
-      ctx.fillStyle = '#f2f8ff';
+      // Crisp light flat-banded ocean background inside the top banner (zero gradients)
+      ctx.fillStyle = '#edf6ff';
       ctx.fillRect(0, 0, width, Math.ceil(height * 0.52));
-      ctx.fillStyle = '#e5f2ff';
+      ctx.fillStyle = '#dceeff';
       ctx.fillRect(0, Math.ceil(height * 0.52), width, Math.ceil(height * 0.48));
 
       // Subtle flat floor strip at very bottom of the top box
-      ctx.fillStyle = '#d3e7ff';
+      ctx.fillStyle = '#c5e1ff';
       ctx.fillRect(0, height - 6, width, 6);
 
       // Swim pixel fish smoothly inside this box only
@@ -234,14 +234,16 @@ export const TopFishBannerCanvas: React.FC<TopFishBannerCanvasProps> = ({ paused
 
           if (f.dir === 1 && f.x > width + 60) {
             f.x = -56;
-            f.baseY = 18 + Math.random() * Math.max(24, height - 38);
+            const pad = f.isMini ? 14 : 20;
+            f.baseY = pad + Math.random() * Math.max(12, height - pad * 2);
           } else if (f.dir === -1 && f.x < -60) {
             f.x = width + 56;
-            f.baseY = 18 + Math.random() * Math.max(24, height - 38);
+            const pad = f.isMini ? 14 : 20;
+            f.baseY = pad + Math.random() * Math.max(12, height - pad * 2);
           }
 
           f.bubbleCooldown -= dt;
-          if (f.bubbleCooldown <= 0 && bubbles.length < 22) {
+          if (f.bubbleCooldown <= 0 && bubbles.length < 24) {
             f.bubbleCooldown = 3 + Math.random() * 4.5;
             bubbles.push({
               x: f.x + (f.isMini ? 5 : 8) * f.pixelSize * f.dir,
@@ -250,7 +252,7 @@ export const TopFishBannerCanvas: React.FC<TopFishBannerCanvasProps> = ({ paused
               vy: 16 + Math.random() * 14,
               vx: f.dir * 5,
               phase: Math.random() * Math.PI * 2,
-              alpha: 0.55,
+              alpha: 0.78,
             });
           }
         }

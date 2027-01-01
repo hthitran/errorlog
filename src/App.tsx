@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Award,
   BarChart3,
   BookMarked,
   BookOpen,
@@ -1130,7 +1131,7 @@ export function App() {
         {/* Main Column */}
         <div className="flex-1 min-w-0 flex flex-col gap-5 pb-10">
           {/* Clean Top Bar */}
-          <header className="glass-panel sticky top-3 lg:top-6 z-30 flex items-center justify-between gap-4 rounded-2xl px-4 sm:px-5 py-3 overflow-hidden">
+          <header className="glass-panel sticky top-3 lg:top-6 z-30 flex items-center justify-between gap-4 rounded-2xl px-4 sm:px-5 py-3 min-h-[60px] overflow-hidden">
             <TopFishBannerCanvas paused={fishPaused} />
             <div className="relative z-10 flex items-center gap-3 min-w-0">
               <button
@@ -1141,10 +1142,6 @@ export function App() {
               >
                 <Menu className="h-5 w-5" />
               </button>
-              <span className="text-sm font-medium text-slate-600 hidden sm:inline whitespace-nowrap">
-                Sổ lỗi TOEIC
-              </span>
-              <span className="text-slate-400 hidden sm:inline" aria-hidden="true">/</span>
               <span className="text-sm font-semibold text-slate-900 truncate">
                 {activeNavMeta.num}. {activeNavMeta.label}
               </span>
@@ -1154,41 +1151,46 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setTimerOpen(true)}
-                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 tabular-nums ${
+                aria-label="Tập trung luyện đề"
+                title="Tập trung luyện đề"
+                className={`inline-flex items-center justify-center gap-1.5 rounded-xl border h-9 ${
+                  timerRunning || timerElapsedSec > 0 ? 'px-2.5' : 'w-9'
+                } text-sm font-semibold transition-colors whitespace-nowrap shrink-0 tabular-nums ${
                   timerRunning
                     ? 'border-[#ff7b1c] bg-[#fff3e8] text-[#d95400]'
                     : timerFinished
                     ? 'border-rose-400 bg-rose-50 text-rose-600'
                     : 'border-[#2EAD7B]/40 bg-[#eafaf3] text-[#197a54] hover:bg-[#d5f5e7]'
                 }`}
-                title="Mở chế độ Tập trung luyện đề"
               >
-                <Timer className="h-4 w-4" />
-                <span>
-                  {timerRunning || timerElapsedSec > 0
-                    ? formatTimerClock(
-                        timerMode === 'countdown'
-                          ? Math.max(0, Math.max(60, timerTargetMin * 60) - timerElapsedSec)
-                          : timerElapsedSec
-                      )
-                    : 'Tập trung luyện đề'}
-                </span>
+                <Timer className="h-4 w-4 shrink-0" />
+                {(timerRunning || timerElapsedSec > 0) && (
+                  <span>
+                    {formatTimerClock(
+                      timerMode === 'countdown'
+                        ? Math.max(0, Math.max(60, timerTargetMin * 60) - timerElapsedSec)
+                        : timerElapsedSec
+                    )}
+                  </span>
+                )}
               </button>
               <button
                 type="button"
                 onClick={handleOpenScoreModal}
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-[#BCA4FF] bg-[#f1ecff] px-3.5 py-2 text-sm font-semibold text-[#4c1d95] hover:bg-[#e3d9ff] transition-colors whitespace-nowrap shrink-0"
+                aria-label="Chấm điểm thi thử"
+                title="Chấm điểm thi thử"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#BCA4FF] bg-[#f1ecff] text-[#4c1d95] hover:bg-[#e3d9ff] transition-colors shrink-0"
               >
-                <Plus className="h-4 w-4" />
-                <span>Chấm điểm thi thử</span>
+                <Award className="h-4 w-4" />
               </button>
               <button
                 type="button"
                 onClick={() => openAddModal(activeTab === 'reading' ? 'reading' : 'listening')}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#196eef] px-4 py-2 text-sm font-semibold text-white hover:bg-[#1155c7] transition-colors whitespace-nowrap shrink-0"
+                aria-label="Ghi lỗi mới"
+                title="Ghi lỗi mới"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#196eef] text-white hover:bg-[#1155c7] transition-colors shrink-0"
               >
                 <Plus className="h-4 w-4" />
-                <span>Ghi lỗi mới</span>
               </button>
             </div>
           </header>

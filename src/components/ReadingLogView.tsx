@@ -17,7 +17,7 @@ import {
 } from '../data/constants';
 import { formatShortDate } from '../utils/srs';
 import { SeaCreatureSticker } from './SeaCreatureSticker';
-import { ErrorRetestModal } from './ErrorRetestModal';
+import { ErrorDetailModal } from './ErrorDetailModal';
 
 interface ReadingLogViewProps {
   errors: ReadingError[];
@@ -343,8 +343,8 @@ export const ReadingLogView: React.FC<ReadingLogViewProps> = ({
         </div>
       )}
 
-      {/* Instant Retest-First Modal (hides answer & explanation until submitted) */}
-      <ErrorRetestModal
+      {/* Wide Compact Error Detail Modal (shows all error details immediately without scrolling) */}
+      <ErrorDetailModal
         readingError={activeSelected}
         onClose={() => setSelected(null)}
         onEditReading={(err) => onEdit(err)}

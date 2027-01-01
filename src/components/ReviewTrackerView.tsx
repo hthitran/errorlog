@@ -1,8 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Check,
-  Eye,
-  EyeOff,
   Headphones,
   Play,
   RotateCcw,
@@ -43,7 +41,6 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
   const [retestId, setRetestId] = useState<string | null>(null);
   const [retestChoice, setRetestChoice] = useState<AnswerChoice | null>(null);
   const [retestRevealed, setRetestRevealed] = useState(false);
-  const [showTranscript, setShowTranscript] = useState(false);
   const [shuffleOptions, setShuffleOptions] = useState(true);
   const [shuffleSeed, setShuffleSeed] = useState(0);
 
@@ -118,7 +115,6 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
     setRetestId(errorId);
     setRetestChoice(null);
     setRetestRevealed(false);
-    setShowTranscript(false);
     setShuffleSeed((s) => s + 1);
   }, []);
 
@@ -231,7 +227,7 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
           <div>
             <h1 className="font-borel text-2xl sm:text-[26px] text-[#1155c7]">05. Theo dõi ôn tập</h1>
             <p className="text-sm text-slate-600 mt-0.5">
-              Bấm vào từng ô ngày 1 / 3 / 7 / 14 để đánh dấu Đúng (✓), Sai lại (✕) hoặc kiểm tra ẩn đáp án
+              Bấm vào bất kỳ dòng lỗi nào để làm lại (ẩn đáp án), hoặc bấm ô ngày 1 / 3 / 7 / 14 để đánh dấu Đúng (✓) / Sai lại (✕)
             </p>
           </div>
           <button
@@ -324,7 +320,11 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
                   if (!err) return null;
                   const st = STATUS_META[item.status];
                   return (
-                    <tr key={item.errorId} className="hover:bg-[#eef6ff]/40 transition-colors align-middle">
+                    <tr
+                      key={item.errorId}
+                      onClick={() => startRetest(item.errorId)}
+                      className="cursor-pointer hover:bg-[#eef6ff]/60 transition-colors align-middle"
+                    >
                       <td className="py-3 pl-5 pr-3 whitespace-nowrap tabular-nums">
                         <div className="font-semibold text-[#1155c7]">{item.errorId}</div>
                         <div className="text-xs text-slate-500">{err.part}</div>
@@ -339,7 +339,11 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
                         const val = item[stage];
                         const isNextDue = nextDue?.stage === stage && isDue;
                         return (
-                          <td key={stage} className="py-3 px-2 text-center">
+                          <td
+                            key={stage}
+                            className="py-3 px-2 text-center"
+                            onClick={(e) => e.stopPropagation()}
+                          >
                             <button
                               type="button"
                               onClick={() => cycleStage(item.errorId, stage, val)}
@@ -373,7 +377,7 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
                             : 'Hoàn tất 4/4'}
                         </div>
                       </td>
-                      <td className="py-3 px-3">
+                      <td className="py-3 px-3" onClick={(e) => e.stopPropagation()}>
                         <input
                           type="text"
                           value={item.notes}
@@ -382,7 +386,10 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
                           className="w-full rounded-lg border border-transparent bg-transparent px-2 py-1 text-xs text-slate-700 hover:border-slate-200 focus:border-[#196eef] focus:bg-white focus:outline-none"
                         />
                       </td>
-                      <td className="py-3 pl-3 pr-5 text-right whitespace-nowrap">
+                      <td
+                        className="py-3 pl-3 pr-5 text-right whitespace-nowrap"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <button
                           type="button"
                           onClick={() => startRetest(item.errorId)}
@@ -404,11 +411,15 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
       {/* Exam-Style Retest Modal (Reading: test sheet + optional shuffle | Listening: listen-first + hidden transcript) */}
       {activeRetest && activeRetest.err && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-xs p-3 sm:p-5"
+          onClick={() => setRetestId(null)}
           role="dialog"
           aria-modal="true"
         >
-          <div className="glass-panel-strong animate-pop-in w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl p-6 sm:p-7 space-y-5">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="glass-panel-strong animate-pop-in w-full max-w-4xl max-h-[94vh] overflow-y-auto rounded-2xl p-4 sm:p-5 space-y-3.5"
+          >
             {/* Modal Header */}
             <div className="flex items-start justify-between gap-4 border-b border-slate-200/80 pb-4">
               <div className="min-w-0">
@@ -512,26 +523,16 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
                           <Volume2 className="h-3.5 w-3.5" />
                           <span>Đọc 1x</span>
                         </button>
-                        {!retestRevealed && (
-                          <button
-                            type="button"
-                            onClick={() => setShowTranscript((v) => !v)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-                          >
-                            {showTranscript ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                            <span>{showTranscript ? 'Ẩn lời' : 'Xem lời'}</span>
-                          </button>
-                        )}
                       </div>
                     </div>
 
-                    {(showTranscript || retestRevealed) ? (
-                      <p className="text-sm leading-relaxed text-slate-800 whitespace-pre-line pt-1 border-t border-slate-200/80">
+                    {retestRevealed ? (
+                      <p className="text-[13px] leading-relaxed text-slate-800 whitespace-pre-line pt-1.5 border-t border-slate-200/80">
                         {activeRetest.err.context}
                       </p>
                     ) : (
-                      <p className="text-xs italic text-slate-500 pt-1 border-t border-slate-200/80">
-                        Đang ẩn bản chép lời — nghe trước khi chọn đáp án hoặc bấm "Xem lời" nếu cần gợi ý.
+                      <p className="text-xs italic text-slate-500 pt-1.5 border-t border-slate-200/80">
+                        Đang ẩn bản chép lời — chọn đáp án và bấm kiểm tra để mở khóa bản chép lời &amp; đáp án.
                       </p>
                     )}
                   </div>
@@ -546,21 +547,21 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
 
             {/* READING: Authentic Exam Sheet */}
             {activeRetest.err.kind === 'Reading' && (
-              <div className="space-y-4">
-                {activeRetest.err.context && (
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-5 text-sm leading-relaxed text-slate-800 whitespace-pre-line">
+              <div className="space-y-2.5">
+                {activeRetest.err.context && activeRetest.err.context !== activeRetest.err.prompt && (
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[13px] leading-relaxed text-slate-800 whitespace-pre-line">
                     {activeRetest.err.context}
                   </div>
                 )}
-                <h2 className="text-base sm:text-lg font-bold text-slate-900 leading-snug">
+                <h2 className="text-base font-bold text-slate-900 leading-snug">
                   {activeRetest.err.questionNo ? `${activeRetest.err.questionNo}. ` : ''}
                   {activeRetest.err.prompt}
                 </h2>
               </div>
             )}
 
-            {/* Stacked Exam-Style Choices (A)-(D), or (A)-(C) for Part 2 */}
-            <div className="space-y-2">
+            {/* Compact 2-Column Exam-Style Choices (A)-(D), or (A)-(C) for Part 2 */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {displayedChoices.map(({ displayLetter, origLetter, text }) => {
                 const isSelected = retestChoice === displayLetter;
                 const isCorrect = activeRetest.err!.correctAnswer === origLetter;
@@ -589,10 +590,10 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
                     type="button"
                     disabled={retestRevealed}
                     onClick={() => setRetestChoice(displayLetter)}
-                    className={`w-full flex items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm transition-colors ${rowCls}`}
+                    className={`w-full flex items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-[13px] transition-colors ${rowCls}`}
                   >
                     <span
-                      className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-bold ${circleCls}`}
+                      className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-bold ${circleCls}`}
                     >
                       {displayLetter}
                     </span>
@@ -611,22 +612,25 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
             </div>
 
             {!retestRevealed ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
                 <span className="text-xs text-slate-400">
-                  Mẹo: Dùng phím A–D (hoặc 1–4) để chọn, Enter để kiểm tra.
+                  {retestChoice
+                    ? 'Bấm Enter hoặc nút bên cạnh để kiểm tra đáp án.'
+                    : 'Chọn 1 đáp án trước (phím A–D hoặc 1–4) để mở khóa đáp án.'}
                 </span>
                 <button
                   type="button"
+                  disabled={!retestChoice}
                   onClick={() => setRetestRevealed(true)}
-                  className="rounded-xl bg-[#196eef] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1155c7] transition-colors"
+                  className="rounded-xl bg-[#196eef] px-5 py-2 text-sm font-semibold text-white hover:bg-[#1155c7] disabled:bg-slate-200 disabled:text-slate-400 transition-colors"
                 >
-                  {retestChoice ? 'Kiểm tra đáp án' : 'Xem đáp án & phân tích'}
+                  Kiểm tra đáp án
                 </button>
               </div>
             ) : (
-              <div className="space-y-4 pt-4 border-t border-slate-200/80 animate-pop-in">
+              <div className="space-y-3 pt-3 border-t border-slate-200/80 animate-pop-in">
                 <div
-                  className={`rounded-xl border p-4 text-sm space-y-2 ${
+                  className={`rounded-xl border p-3 text-[13px] space-y-1.5 ${
                     selectedOrigLetter === null
                       ? 'border-slate-200 bg-slate-50'
                       : isPickCorrect

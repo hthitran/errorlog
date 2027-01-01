@@ -18,7 +18,7 @@ import {
 import { formatShortDate } from '../utils/srs';
 import { speakEnglish } from '../utils/speech';
 import { SeaCreatureSticker } from './SeaCreatureSticker';
-import { ErrorRetestModal } from './ErrorRetestModal';
+import { ErrorDetailModal } from './ErrorDetailModal';
 
 interface ListeningLogViewProps {
   errors: ListeningError[];
@@ -326,8 +326,8 @@ export const ListeningLogView: React.FC<ListeningLogViewProps> = ({
         </div>
       )}
 
-      {/* Instant Retest-First Modal (hides answer & transcript until submitted) */}
-      <ErrorRetestModal
+      {/* Wide Compact Error Detail Modal (shows all error details immediately without scrolling) */}
+      <ErrorDetailModal
         listeningError={activeSelected}
         onClose={() => setSelected(null)}
         onEditListening={(err) => onEdit(err)}
