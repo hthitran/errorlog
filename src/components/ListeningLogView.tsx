@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import {
-  BookPlus,
   Edit3,
   LayoutGrid,
   List,
@@ -8,7 +7,6 @@ import {
   Search,
   Trash2,
   Volume2,
-  X,
 } from 'lucide-react';
 import type { ErrorSeverity, ListeningError, ListeningPart, ReviewStatus } from '../types/toeic';
 import {
@@ -20,6 +18,7 @@ import {
 import { formatShortDate } from '../utils/srs';
 import { speakEnglish } from '../utils/speech';
 import { SeaCreatureSticker } from './SeaCreatureSticker';
+import { ErrorRetestModal } from './ErrorRetestModal';
 
 interface ListeningLogViewProps {
   errors: ListeningError[];
@@ -327,157 +326,16 @@ export const ListeningLogView: React.FC<ListeningLogViewProps> = ({
         </div>
       )}
 
-      {/* Detail Slide-over Drawer */}
-      {activeSelected && (
-        <div
-          className="fixed inset-0 z-50 flex justify-end bg-slate-900/35 backdrop-blur-xs"
-          onClick={() => setSelected(null)}
-          role="dialog"
-          aria-modal="true"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="glass-panel-strong h-full w-full max-w-xl overflow-y-auto p-6 sm:p-7 flex flex-col gap-5"
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-xs font-medium text-slate-500 tabular-nums">
-                  {activeSelected.id} · {activeSelected.part} · Câu {activeSelected.questionNo} · {activeSelected.source} · {activeSelected.date}
-                </p>
-                <h2 className="mt-1 text-lg font-bold text-slate-900">
-                  {activeSelected.questionPrompt || activeSelected.questionType}
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelected(null)}
-                aria-label="Đóng chi tiết"
-                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-3 gap-4 py-3 border-y border-slate-200/80 text-sm">
-              <div>
-                <div className="text-xs text-slate-500">Đáp án</div>
-                <div className="mt-0.5 font-semibold tabular-nums">
-                  <span className="text-rose-600">{activeSelected.myAnswer}</span> →{' '}
-                  <span className="text-emerald-700">{activeSelected.correctAnswer}</span>
-                </div>
-              </div>
-              <div>
-                <div className="text-xs text-slate-500">Nhóm lỗi</div>
-                <div className="mt-0.5 font-semibold text-slate-900">{activeSelected.errorCategory}</div>
-              </div>
-              <div>
-                <div className="text-xs text-slate-500">Mức độ</div>
-                <div className={`mt-0.5 font-semibold ${SEVERITY_META[activeSelected.severity].textClass}`}>
-                  {SEVERITY_META[activeSelected.severity].symbol} {SEVERITY_META[activeSelected.severity].label}
-                </div>
-              </div>
-            </div>
-
-            {activeSelected.transcript && (
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <h3 className="text-xs font-semibold text-slate-500">Transcript</h3>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => speakEnglish(activeSelected.transcript, 'en-US', 0.95)}
-                      className="text-xs font-medium text-[#196eef] hover:underline"
-                    >
-                      Nghe US
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => speakEnglish(activeSelected.transcript, 'en-GB', 0.92)}
-                      className="text-xs font-medium text-[#196eef] hover:underline"
-                    >
-                      Nghe UK
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => speakEnglish(activeSelected.transcript, 'en-US', 0.72)}
-                      className="text-xs font-medium text-[#e86007] hover:underline"
-                    >
-                      Chậm 0.7x
-                    </button>
-                  </div>
-                </div>
-                <p className="rounded-xl bg-slate-50 p-3.5 text-sm leading-relaxed text-slate-800">
-                  {activeSelected.transcript}
-                </p>
-              </div>
-            )}
-
-            <div className="space-y-4 text-sm">
-              <div>
-                <h3 className="text-xs font-semibold text-slate-500 mb-1">Phân tích tại sao sai</h3>
-                <p className="leading-relaxed text-slate-800">{activeSelected.errorAnalysis}</p>
-              </div>
-              {activeSelected.evidence && (
-                <div>
-                  <h3 className="text-xs font-semibold text-slate-500 mb-1">Bằng chứng trong bài nghe</h3>
-                  <p className="italic text-[#1155c7]">{activeSelected.evidence}</p>
-                </div>
-              )}
-              {activeSelected.paraphrase && (
-                <div>
-                  <h3 className="text-xs font-semibold text-slate-500 mb-1">Paraphrase</h3>
-                  <p className="text-slate-800 font-medium">{activeSelected.paraphrase}</p>
-                </div>
-              )}
-              {activeSelected.vocabulary && (
-                <div>
-                  <h3 className="text-xs font-semibold text-slate-500 mb-1">Từ vựng cần học</h3>
-                  <p className="text-slate-800">{activeSelected.vocabulary}</p>
-                </div>
-              )}
-              <div>
-                <h3 className="text-xs font-semibold text-slate-500 mb-1">Cách xử lý lần sau</h3>
-                <p className="leading-relaxed text-emerald-800 font-medium">{activeSelected.solution}</p>
-              </div>
-            </div>
-
-            <div className="mt-auto pt-4 border-t border-slate-200/80 flex flex-wrap items-center gap-2.5">
-              {activeSelected.vocabulary && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const firstWord = activeSelected.vocabulary.split(',')[0].trim();
-                    onSendToVocab(firstWord, activeSelected.paraphrase, activeSelected.part, activeSelected.evidence || activeSelected.transcript);
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#ff7b1c] px-3.5 py-2 text-sm font-semibold text-white hover:bg-[#e86007] transition-colors"
-                >
-                  <BookPlus className="h-4 w-4" />
-                  <span>Đẩy từ vào Kho từ vựng</span>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => onEdit(activeSelected)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
-              >
-                <Edit3 className="h-4 w-4" />
-                <span>Chỉnh sửa</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onDelete(activeSelected.id);
-                  setSelected(null);
-                }}
-                className="ml-auto inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3.5 py-2 text-sm font-medium text-rose-600 hover:bg-rose-50 transition-colors"
-              >
-                <Trash2 className="h-4 w-4" />
-                <span>Xóa</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Instant Retest-First Modal (hides answer & transcript until submitted) */}
+      <ErrorRetestModal
+        listeningError={activeSelected}
+        onClose={() => setSelected(null)}
+        onEditListening={(err) => onEdit(err)}
+        onDelete={onDelete}
+        onSendToVocab={(word, paraphrase, part, example) =>
+          onSendToVocab(word, paraphrase, part as ListeningPart, example)
+        }
+      />
     </div>
   );
 };

@@ -1,13 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import {
-  BookPlus,
   Edit3,
   LayoutGrid,
   List,
   Plus,
   Search,
   Trash2,
-  X,
 } from 'lucide-react';
 import type { ErrorSeverity, ReadingError, ReadingPart, ReviewStatus } from '../types/toeic';
 import {
@@ -19,6 +17,7 @@ import {
 } from '../data/constants';
 import { formatShortDate } from '../utils/srs';
 import { SeaCreatureSticker } from './SeaCreatureSticker';
+import { ErrorRetestModal } from './ErrorRetestModal';
 
 interface ReadingLogViewProps {
   errors: ReadingError[];
@@ -344,172 +343,17 @@ export const ReadingLogView: React.FC<ReadingLogViewProps> = ({
         </div>
       )}
 
-      {/* Detail Slide-over Drawer */}
-      {activeSelected && (
-        <div
-          className="fixed inset-0 z-50 flex justify-end bg-slate-900/35 backdrop-blur-xs"
-          onClick={() => setSelected(null)}
-          role="dialog"
-          aria-modal="true"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="glass-panel-strong h-full w-full max-w-xl overflow-y-auto p-6 sm:p-7 flex flex-col gap-5"
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-xs font-medium text-slate-500 tabular-nums">
-                  {activeSelected.id} · {activeSelected.part} · Câu {activeSelected.questionNo} · {activeSelected.source} · {activeSelected.date}
-                </p>
-                <h2 className="mt-1 text-lg font-bold text-slate-900">{activeSelected.question}</h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelected(null)}
-                aria-label="Đóng chi tiết"
-                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            {activeSelected.options && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
-                {(['A', 'B', 'C', 'D'] as const).map((letter) => {
-                  const text = activeSelected.options?.[letter];
-                  if (!text) return null;
-                  const isCorrect = activeSelected.correctAnswer === letter;
-                  const isWrongPick = activeSelected.myAnswer === letter && !isCorrect;
-                  return (
-                    <div
-                      key={letter}
-                      className={`rounded-xl px-3 py-2 border ${
-                        isCorrect
-                          ? 'border-emerald-300 bg-emerald-50 text-emerald-900 font-semibold'
-                          : isWrongPick
-                          ? 'border-rose-300 bg-rose-50 text-rose-800'
-                          : 'border-slate-200 bg-white text-slate-700'
-                      }`}
-                    >
-                      {letter}. {text}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            <div className="grid grid-cols-3 gap-4 py-3 border-y border-slate-200/80 text-sm">
-              <div>
-                <div className="text-xs text-slate-500">Đáp án</div>
-                <div className="mt-0.5 font-semibold tabular-nums">
-                  <span className="text-rose-600">{activeSelected.myAnswer}</span> →{' '}
-                  <span className="text-emerald-700">{activeSelected.correctAnswer}</span>
-                </div>
-              </div>
-              <div>
-                <div className="text-xs text-slate-500">Nhóm lỗi</div>
-                <div className="mt-0.5 font-semibold text-slate-900">{activeSelected.errorCategory}</div>
-                <div className="text-xs text-slate-500">{activeSelected.errorGroup}</div>
-              </div>
-              <div>
-                <div className="text-xs text-slate-500">Mức độ</div>
-                <div className={`mt-0.5 font-semibold ${SEVERITY_META[activeSelected.severity].textClass}`}>
-                  {SEVERITY_META[activeSelected.severity].symbol} {SEVERITY_META[activeSelected.severity].label}
-                </div>
-              </div>
-            </div>
-
-            {activeSelected.context && activeSelected.context !== activeSelected.question && (
-              <div>
-                <h3 className="text-xs font-semibold text-slate-500 mb-1">Ngữ cảnh / Đoạn văn</h3>
-                <p className="rounded-xl bg-slate-50 p-3.5 text-sm leading-relaxed text-slate-800">
-                  {activeSelected.context}
-                </p>
-              </div>
-            )}
-
-            <div className="space-y-4 text-sm">
-              <div>
-                <h3 className="text-xs font-semibold text-slate-500 mb-1">Giải thích chi tiết</h3>
-                <p className="leading-relaxed text-slate-800">{activeSelected.explanation}</p>
-              </div>
-              {activeSelected.evidence && (
-                <div>
-                  <h3 className="text-xs font-semibold text-slate-500 mb-1">Bằng chứng trong bài</h3>
-                  <p className="italic text-[#1155c7]">{activeSelected.evidence}</p>
-                </div>
-              )}
-              {activeSelected.grammarPoint && (
-                <div>
-                  <h3 className="text-xs font-semibold text-slate-500 mb-1">Điểm ngữ pháp</h3>
-                  <p className="text-slate-900 font-medium">{activeSelected.grammarPoint}</p>
-                </div>
-              )}
-              {activeSelected.vocabulary && (
-                <div>
-                  <h3 className="text-xs font-semibold text-slate-500 mb-1">Từ vựng cần học</h3>
-                  <p className="text-slate-800">{activeSelected.vocabulary}</p>
-                </div>
-              )}
-              <div>
-                <h3 className="text-xs font-semibold text-slate-500 mb-1">Chiến lược xử lý lần sau</h3>
-                <p className="leading-relaxed text-emerald-800 font-medium">{activeSelected.solution}</p>
-              </div>
-            </div>
-
-            <div className="mt-auto pt-4 border-t border-slate-200/80 flex flex-wrap items-center gap-2.5">
-              {activeSelected.vocabulary && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const firstWord = activeSelected.vocabulary.split(',')[0].trim();
-                    onSendToVocab(firstWord, '', activeSelected.part, activeSelected.context || activeSelected.question);
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#ff7b1c] px-3.5 py-2 text-sm font-semibold text-white hover:bg-[#e86007] transition-colors"
-                >
-                  <BookPlus className="h-4 w-4" />
-                  <span>Đẩy từ vựng</span>
-                </button>
-              )}
-              {activeSelected.grammarPoint && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    onSendToGrammar(
-                      activeSelected.grammarPoint,
-                      activeSelected.evidence || activeSelected.question,
-                      activeSelected.explanation
-                    )
-                  }
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#196eef] px-3.5 py-2 text-sm font-semibold text-white hover:bg-[#1155c7] transition-colors"
-                >
-                  <BookPlus className="h-4 w-4" />
-                  <span>Lưu ngữ pháp</span>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => onEdit(activeSelected)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
-              >
-                <Edit3 className="h-4 w-4" />
-                <span>Sửa</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onDelete(activeSelected.id);
-                  setSelected(null);
-                }}
-                className="ml-auto inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3.5 py-2 text-sm font-medium text-rose-600 hover:bg-rose-50 transition-colors"
-              >
-                <Trash2 className="h-4 w-4" />
-                <span>Xóa</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Instant Retest-First Modal (hides answer & explanation until submitted) */}
+      <ErrorRetestModal
+        readingError={activeSelected}
+        onClose={() => setSelected(null)}
+        onEditReading={(err) => onEdit(err)}
+        onDelete={onDelete}
+        onSendToVocab={(word, paraphrase, part, example) =>
+          onSendToVocab(word, paraphrase, part as ReadingPart, example)
+        }
+        onSendToGrammar={onSendToGrammar}
+      />
     </div>
   );
 };

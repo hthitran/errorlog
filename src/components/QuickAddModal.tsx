@@ -836,11 +836,19 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className={LABEL_CLS}>Dạng câu hỏi</label>
-                <select value={lForm.questionType} onChange={(e) => setLForm({ ...lForm, questionType: e.target.value })} className={INPUT_CLS}>
+                <input
+                  type="text"
+                  list="listening-qtype-list"
+                  value={lForm.questionType}
+                  onChange={(e) => setLForm({ ...lForm, questionType: e.target.value })}
+                  placeholder="vd: Detail, Inference..."
+                  className={INPUT_CLS}
+                />
+                <datalist id="listening-qtype-list">
                   {LISTENING_PART_QUESTION_TYPES[lForm.part].map((qt) => (
-                    <option key={qt} value={qt}>{qt}</option>
+                    <option key={qt} value={qt} />
                   ))}
-                </select>
+                </datalist>
               </div>
               <div>
                 <label className={LABEL_CLS}>Nhóm lỗi</label>
@@ -1098,6 +1106,22 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
+                <label className={LABEL_CLS}>Dạng câu hỏi</label>
+                <input
+                  type="text"
+                  list="reading-qtype-list"
+                  value={rForm.questionType}
+                  onChange={(e) => setRForm({ ...rForm, questionType: e.target.value })}
+                  placeholder="vd: Word Form, Detail..."
+                  className={INPUT_CLS}
+                />
+                <datalist id="reading-qtype-list">
+                  {READING_PART_QUESTION_TYPES[rForm.part].map((qt) => (
+                    <option key={qt} value={qt} />
+                  ))}
+                </datalist>
+              </div>
+              <div>
                 <label className={LABEL_CLS}>Nhóm lỗi lớn</label>
                 <select
                   value={rForm.errorGroup}
@@ -1118,27 +1142,28 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                   ))}
                 </select>
               </div>
-              <div className="grid grid-cols-3 gap-2">
-                <div>
-                  <label className={LABEL_CLS}>Chọn</label>
-                  <select value={rForm.myAnswer} onChange={(e) => setRForm({ ...rForm, myAnswer: e.target.value as AnswerChoice })} className={INPUT_CLS}>
-                    {CHOICES.map((c) => <option key={c} value={c}>{c}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className={LABEL_CLS}>Đúng</label>
-                  <select value={rForm.correctAnswer} onChange={(e) => setRForm({ ...rForm, correctAnswer: e.target.value as AnswerChoice })} className={INPUT_CLS}>
-                    {CHOICES.map((c) => <option key={c} value={c}>{c}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className={LABEL_CLS}>Mức</label>
-                  <select value={rForm.severity} onChange={(e) => setRForm({ ...rForm, severity: e.target.value as ErrorSeverity })} className={INPUT_CLS}>
-                    <option value="Minor">Nhẹ</option>
-                    <option value="Moderate">TB</option>
-                    <option value="Major">Nặng</option>
-                  </select>
-                </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 sm:max-w-xs">
+              <div>
+                <label className={LABEL_CLS}>Chọn</label>
+                <select value={rForm.myAnswer} onChange={(e) => setRForm({ ...rForm, myAnswer: e.target.value as AnswerChoice })} className={INPUT_CLS}>
+                  {CHOICES.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className={LABEL_CLS}>Đúng</label>
+                <select value={rForm.correctAnswer} onChange={(e) => setRForm({ ...rForm, correctAnswer: e.target.value as AnswerChoice })} className={INPUT_CLS}>
+                  {CHOICES.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className={LABEL_CLS}>Mức</label>
+                <select value={rForm.severity} onChange={(e) => setRForm({ ...rForm, severity: e.target.value as ErrorSeverity })} className={INPUT_CLS}>
+                  <option value="Minor">Nhẹ</option>
+                  <option value="Moderate">TB</option>
+                  <option value="Major">Nặng</option>
+                </select>
               </div>
             </div>
 
