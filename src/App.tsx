@@ -504,6 +504,13 @@ export function App() {
     showToast(editId ? `Đã cập nhật từ "${data.word}".` : `Đã thêm "${data.word}" vào Kho từ vựng & Flashcard!`);
   };
 
+  const handlePatchVocab = (id: string, patch: Partial<VocabItem>) => {
+    setState((prev) => ({
+      ...prev,
+      vocabItems: prev.vocabItems.map((v) => (v.id === id ? { ...v, ...patch } : v)),
+    }));
+  };
+
   const handleDeleteVocab = (id: string) => {
     const word = state.vocabItems.find((v) => v.id === id)?.word || id;
     setConfirmState({
@@ -1269,6 +1276,7 @@ export function App() {
                   setModalOpen(true);
                 }}
                 onDeleteVocab={handleDeleteVocab}
+                onPatchVocab={handlePatchVocab}
                 onAddParaphrase={handleAddParaphrase}
                 onDeleteParaphrase={handleDeleteParaphrase}
                 onOpenFlashcards={(unit) => {

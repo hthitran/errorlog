@@ -1,14 +1,17 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
   Edit3,
+  ExternalLink,
   Eye,
   EyeOff,
   Layers,
+  Loader2,
   Plus,
+  RefreshCw,
   Search,
   Trash2,
   Volume2,
@@ -17,6 +20,12 @@ import type { ParaphraseItem, ToeicPart, VocabItem, VocabMastery } from '../type
 import { ALL_PARTS } from '../data/constants';
 import { formatShortDate, getTodayStr, getVocabMastery, isVocabDue } from '../utils/srs';
 import { speakEnglish } from '../utils/speech';
+import { lookupFreeRootMnemonic } from '../utils/freeMnemonic';
+import {
+  getEtymonlineUrl,
+  lookupOpenSourceEtymology,
+  translateEtymologyStructureVi,
+} from '../utils/freeEtymology';
 import { SeaCreatureSticker } from './SeaCreatureSticker';
 
 const PAGE_SIZE = 50;
@@ -27,6 +36,7 @@ interface VocabBankViewProps {
   onAddVocab: () => void;
   onEditVocab: (item: VocabItem) => void;
   onDeleteVocab: (id: string) => void;
+  onPatchVocab?: (id: string, patch: Partial<VocabItem>) => void;
   onAddParaphrase: (item: Omit<ParaphraseItem, 'id'>) => void;
   onDeleteParaphrase: (id: string) => void;
   onOpenFlashcards: (unit?: string) => void;
@@ -46,6 +56,7 @@ export const VocabBankView: React.FC<VocabBankViewProps> = ({
   onAddVocab,
   onEditVocab,
   onDeleteVocab,
+  onPatchVocab,
   onAddParaphrase,
   onDeleteParaphrase,
   onOpenFlashcards,
@@ -60,6 +71,9 @@ export const VocabBankView: React.FC<VocabBankViewProps> = ({
   const [hideMeaning, setHideMeaning] = useState(false);
   const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [loadingEtyId, setLoadingEtyId] = useState<string | null>(null);
+  const [batchProgress, setBatchProgress] = useState<{ done: number; total: number } | null>(null);
+  const batchStopRef = useRef(false);
 
   // Quick-add paraphrase form
   const [showParaForm, setShowParaForm] = useState(false);
@@ -67,6 +81,62 @@ export const VocabBankView: React.FC<VocabBankViewProps> = ({
   const [paraEq, setParaEq] = useState('');
   const [paraPart, setParaPart] = useState<ToeicPart>('Part 3');
   const [paraContext, setParaContext] = useState('');
+
+  const missingEtyItems = useMemo(
+    () => vocabItems.filter((v) => !v.etymology?.trim() || !v.etymologyVi?.trim() || !v.mnemonic?.trim()),
+    [vocabItems]
+  );
+
+  const enrichSingleVocab = async (item: VocabItem) => {
+    if (!onPatchVocab) return;
+    setLoadingEtyId(item.id);
+    try {
+      const local = lookupFreeRootMnemonic(item.word, item.pos, item.meaning);
+      const open = await lookupOpenSourceEtymology(item.word, item.meaning);
+      const patch: Partial<VocabItem> = {};
+      if (!item.mnemonic?.trim()) {
+        if (local?.mnemonic) patch.mnemonic = local.mnemonic;
+        else if (open?.breakdown) patch.mnemonic = open.breakdown;
+      }
+      if (open?.etymology) {
+        patch.etymology = open.etymology;
+        patch.etymologySource = 'wiktionary';
+      } else if (local?.source && !item.etymologySource) {
+        patch.etymologySource = local.source;
+      }
+      if (open?.etymologyVi) {
+        patch.etymologyVi = open.etymologyVi;
+      }
+      if (Object.keys(patch).length > 0) {
+        onPatchVocab(item.id, patch);
+      }
+    } catch {
+      // Ignore network errors cleanly
+    } finally {
+      setLoadingEtyId(null);
+    }
+  };
+
+  const handleBatchEnrich = async () => {
+    if (!onPatchVocab) return;
+    if (batchProgress) {
+      batchStopRef.current = true;
+      return;
+    }
+    const queue = missingEtyItems.slice(0, 60);
+    if (queue.length === 0) return;
+    batchStopRef.current = false;
+    setBatchProgress({ done: 0, total: queue.length });
+    for (let i = 0; i < queue.length; i++) {
+      if (batchStopRef.current) break;
+      await enrichSingleVocab(queue[i]);
+      setBatchProgress({ done: i + 1, total: queue.length });
+      if (i + 1 < queue.length && !batchStopRef.current) {
+        await new Promise((r) => window.setTimeout(r, 180));
+      }
+    }
+    setBatchProgress(null);
+  };
 
   const today = getTodayStr();
   const dueCount = useMemo(
@@ -313,6 +383,25 @@ export const VocabBankView: React.FC<VocabBankViewProps> = ({
                 {hideMeaning ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 <span>{hideMeaning ? 'Đang ẩn nghĩa (Gợi nhớ)' : 'Ẩn nghĩa để tự nhớ'}</span>
               </button>
+              {onPatchVocab && missingEtyItems.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => void handleBatchEnrich()}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#ff7b1c]/35 bg-[#fff4eb] px-3 py-2 text-sm font-semibold text-[#c2410c] hover:bg-[#ffe8d4] transition-colors whitespace-nowrap shrink-0"
+                >
+                  {batchProgress ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <span>Đang bổ sung {batchProgress.done}/{batchProgress.total} (Dừng)</span>
+                    </>
+                  ) : (
+                    <>
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      <span>Bổ sung Etymology ({missingEtyItems.length})</span>
+                    </>
+                  )}
+                </button>
+              )}
             </>
           )}
         </div>
@@ -509,9 +598,50 @@ export const VocabBankView: React.FC<VocabBankViewProps> = ({
                                     </button>
                                   </div>
                                 </div>
-                                <div>
-                                  <div className="text-xs font-semibold text-[#e86007]">Mẹo nhớ siêu tốc</div>
-                                  <p className="mt-1 text-slate-800">{v.mnemonic || 'Bấm nút Sửa để thêm mẹo liên tưởng riêng của bạn.'}</p>
+                                <div className="space-y-2">
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div className="text-xs font-semibold text-[#e86007]">Mẹo nhớ gốc từ &amp; Etymology</div>
+                                    <div className="flex items-center gap-2 text-[11px]">
+                                      {onPatchVocab && (
+                                        <button
+                                          type="button"
+                                          disabled={loadingEtyId === v.id}
+                                          onClick={() => void enrichSingleVocab(v)}
+                                          className="inline-flex items-center gap-1 font-semibold text-[#1155c7] hover:underline disabled:opacity-50"
+                                        >
+                                          {loadingEtyId === v.id ? (
+                                            <Loader2 className="h-3 w-3 animate-spin" />
+                                          ) : (
+                                            <RefreshCw className="h-3 w-3" />
+                                          )}
+                                          <span>Tra gốc từ</span>
+                                        </button>
+                                      )}
+                                      <a
+                                        href={getEtymonlineUrl(v.word)}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-0.5 font-medium text-slate-600 hover:text-[#1155c7] hover:underline"
+                                      >
+                                        <span>Etymonline</span>
+                                        <ExternalLink className="h-2.5 w-2.5" />
+                                      </a>
+                                    </div>
+                                  </div>
+                                  <p className="text-slate-800">{v.mnemonic || 'Bấm "Tra gốc từ" hoặc nút Sửa để tự tách gốc từ.'}</p>
+                                  {(v.etymologyVi || v.etymology) && (
+                                    <div className="rounded-lg border border-slate-200/80 bg-white px-2.5 py-2 text-xs leading-relaxed space-y-1">
+                                      <p className="text-slate-800">
+                                        <span className="font-semibold text-[#1155c7]">Giải thích gốc từ: </span>
+                                        {v.etymologyVi || translateEtymologyStructureVi(v.etymology || '')}
+                                      </p>
+                                      {v.etymology && (
+                                        <p className="text-[11px] text-slate-500 italic">
+                                          Gốc EN: {v.etymology}
+                                        </p>
+                                      )}
+                                    </div>
+                                  )}
                                 </div>
                               </div>
                             </td>

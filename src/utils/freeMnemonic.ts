@@ -2499,6 +2499,130 @@ const ROOT_RULES: RootRule[] = [
   { root: 'vid', label: 'VID', meaning: 'nhìn thấy', family: 'video, evident, provide' },
   { root: 'vis', label: 'VIS', meaning: 'nhìn thấy', family: 'vision, visit, revise' },
   { root: 'voc', label: 'VOC', meaning: 'giọng nói / gọi', family: 'vocal, advocate, vocabulary' },
+  { root: 'ann', label: 'ANN', meaning: 'năm', family: 'annual, anniversary, biannual' },
+  { root: 'enn', label: 'ENN', meaning: 'năm', family: 'biennial, perennial, millennium' },
+  { root: 'arch', label: 'ARCH', meaning: 'đầu / cai quản', family: 'architect, hierarchy, monarch' },
+  { root: 'bene', label: 'BENE', meaning: 'tốt đẹp', family: 'benefit, beneficial, benevolent' },
+  { root: 'brev', label: 'BREV', meaning: 'ngắn', family: 'brief, abbreviate, brevity' },
+  { root: 'cent', label: 'CENT', meaning: 'một trăm', family: 'percent, century, centigrade' },
+  { root: 'cide', label: 'CIDE', meaning: 'cắt / giết', family: 'decide, precise, coincide' },
+  { root: 'circ', label: 'CIRC', meaning: 'vòng tròn', family: 'circle, circulate, circumstance' },
+  { root: 'clin', label: 'CLIN', meaning: 'nghiêng / ngả', family: 'decline, incline, clinic' },
+  { root: 'cord', label: 'CORD', meaning: 'trái tim', family: 'record, accord, cordial' },
+  { root: 'corp', label: 'CORP', meaning: 'cơ thể / tập đoàn', family: 'corporation, incorporate, corporate' },
+  { root: 'cycl', label: 'CYCL', meaning: 'vòng / chu kỳ', family: 'cycle, recycle, encyclopedia' },
+  { root: 'dem', label: 'DEM', meaning: 'nhân dân', family: 'democracy, epidemic, demographic' },
+  { root: 'doc', label: 'DOC', meaning: 'dạy / chứng minh', family: 'document, doctor, doctrine' },
+  { root: 'dom', label: 'DOM', meaning: 'nhà / thống trị', family: 'domestic, domain, dominate' },
+  { root: 'fid', label: 'FID', meaning: 'tin tưởng', family: 'confident, confidential, fidelity' },
+  { root: 'flect', label: 'FLECT', meaning: 'uốn cong / phản', family: 'reflect, deflect, inflection' },
+  { root: 'fort', label: 'FORT', meaning: 'mạnh mẽ', family: 'effort, comfort, reinforce' },
+  { root: 'fract', label: 'FRACT', meaning: 'vỡ / gãy', family: 'fraction, fracture, infrastructure' },
+  { root: 'frag', label: 'FRAG', meaning: 'vỡ / gãy', family: 'fragile, fragment, fragmentation' },
+  { root: 'fund', label: 'FUND', meaning: 'nền tảng / đáy', family: 'refund, fundamental, fund' },
+  { root: 'geo', label: 'GEO', meaning: 'trái đất', family: 'geography, geology, geopolitical' },
+  { root: 'grad', label: 'GRAD', meaning: 'bước / bậc', family: 'grade, gradual, upgrade' },
+  { root: 'grav', label: 'GRAV', meaning: 'nặng / nghiêm', family: 'gravity, aggravate, grave' },
+  { root: 'greg', label: 'GREG', meaning: 'bầy / nhóm', family: 'aggregate, segregate, congregation' },
+  { root: 'habit', label: 'HABIT', meaning: 'giữ / cư trú', family: 'habit, inhabit, rehabilitate' },
+  { root: 'hibit', label: 'HIBIT', meaning: 'giữ / đưa ra', family: 'exhibit, prohibit, inhibit' },
+  { root: 'hydr', label: 'HYDR', meaning: 'nước', family: 'hydrate, hydroelectric, dehydrate' },
+  { root: 'init', label: 'INIT', meaning: 'bắt đầu', family: 'initial, initiative, initiate' },
+  { root: 'jud', label: 'JUD', meaning: 'phán xét', family: 'judge, judgment, prejudice' },
+  { root: 'jur', label: 'JUR', meaning: 'luật / công lý', family: 'jury, jurisdiction, injure' },
+  { root: 'labor', label: 'LABOR', meaning: 'lao động', family: 'labor, collaborate, elaborate' },
+  { root: 'lat', label: 'LAT', meaning: 'mang / bên', family: 'translate, relate, bilateral' },
+  { root: 'leg', label: 'LEG', meaning: 'luật / chọn', family: 'legal, delegate, legislation' },
+  { root: 'lev', label: 'LEV', meaning: 'nhẹ / nâng lên', family: 'elevate, relevant, alleviate' },
+  { root: 'liber', label: 'LIBER', meaning: 'tự do', family: 'liberty, liberal, deliberate' },
+  { root: 'lig', label: 'LIG', meaning: 'buộc / chọn', family: 'oblige, obligation, eligible' },
+  { root: 'luc', label: 'LUC', meaning: 'ánh sáng / rõ', family: 'lucid, reluctant, illuminate' },
+  { root: 'lum', label: 'LUM', meaning: 'ánh sáng', family: 'illuminate, luminous, aluminum' },
+  { root: 'magn', label: 'MAGN', meaning: 'lớn lao', family: 'magnify, magnificent, magnitude' },
+  { root: 'mand', label: 'MAND', meaning: 'ra lệnh / giao', family: 'mandatory, command, demand' },
+  { root: 'med', label: 'MED', meaning: 'ở giữa', family: 'medium, immediate, mediate' },
+  { root: 'mem', label: 'MEM', meaning: 'nhớ', family: 'memory, memo, commemorate' },
+  { root: 'merc', label: 'MERC', meaning: 'buôn bán', family: 'commercial, merchandise, merchant' },
+  { root: 'migr', label: 'MIGR', meaning: 'di cư / di chuyển', family: 'migrate, immigrate, emigrate' },
+  { root: 'min', label: 'MIN', meaning: 'nhỏ / giảm', family: 'minimum, minimize, prominent' },
+  { root: 'miss', label: 'MISS', meaning: 'gửi / thả', family: 'mission, permission, dismiss' },
+  { root: 'mod', label: 'MOD', meaning: 'mức độ / khuôn', family: 'modify, moderate, accommodate' },
+  { root: 'morph', label: 'MORPH', meaning: 'hình dạng', family: 'transform, morphology, amorphous' },
+  { root: 'mort', label: 'MORT', meaning: 'chết / hạn', family: 'mortgage, mortal, immortal' },
+  { root: 'mut', label: 'MUT', meaning: 'thay đổi', family: 'commute, mutual, immutable' },
+  { root: 'nat', label: 'NAT', meaning: 'sinh ra / bản chất', family: 'native, nation, international' },
+  { root: 'neg', label: 'NEG', meaning: 'phủ nhận / không', family: 'negative, negotiate, neglect' },
+  { root: 'nom', label: 'NOM', meaning: 'tên / quy luật', family: 'nominate, economy, anonymous' },
+  { root: 'not', label: 'NOT', meaning: 'biết / ghi chú', family: 'notify, notice, notable' },
+  { root: 'nounc', label: 'NOUNC', meaning: 'báo / nói', family: 'announce, pronounce, denounce' },
+  { root: 'numer', label: 'NUMER', meaning: 'số lượng', family: 'number, numerous, enumerate' },
+  { root: 'oper', label: 'OPER', meaning: 'làm việc / vận hành', family: 'operate, cooperate, operation' },
+  { root: 'opt', label: 'OPT', meaning: 'chọn / tốt nhất', family: 'option, optimal, optimize' },
+  { root: 'ord', label: 'ORD', meaning: 'thứ tự / sắp xếp', family: 'order, coordinate, ordinary' },
+  { root: 'path', label: 'PATH', meaning: 'cảm xúc / chịu', family: 'empathy, sympathy, pathetic' },
+  { root: 'pend', label: 'PEND', meaning: 'treo / cân / trả', family: 'depend, suspend, pending' },
+  { root: 'pens', label: 'PENS', meaning: 'cân / chi trả', family: 'expense, compensate, indispensable' },
+  { root: 'phil', label: 'PHIL', meaning: 'yêu thích', family: 'philosophy, philanthropist, bibliophile' },
+  { root: 'phon', label: 'PHON', meaning: 'âm thanh', family: 'phone, microphone, symphony' },
+  { root: 'photo', label: 'PHOTO', meaning: 'ánh sáng', family: 'photo, photocopy, photography' },
+  { root: 'plic', label: 'PLIC', meaning: 'gấp / áp dụng', family: 'duplicate, complicated, applicant' },
+  { root: 'ply', label: 'PLY', meaning: 'gấp / dùng', family: 'apply, comply, supply' },
+  { root: 'poly', label: 'POLY', meaning: 'nhiều', family: 'policy, polygon, monopoly' },
+  { root: 'pop', label: 'POP', meaning: 'dân chúng', family: 'popular, population, populate' },
+  { root: 'prob', label: 'PROB', meaning: 'thử / chứng minh', family: 'probable, approve, probe' },
+  { root: 'prov', label: 'PROV', meaning: 'thử / chứng minh', family: 'prove, approve, improve' },
+  { root: 'psych', label: 'PSYCH', meaning: 'tâm trí / tinh thần', family: 'psychology, psychological' },
+  { root: 'puls', label: 'PULS', meaning: 'đẩy / đập', family: 'impulse, compulsory, pulse' },
+  { root: 'punct', label: 'PUNCT', meaning: 'chấm / điểm', family: 'punctual, punctuation, pinpoint' },
+  { root: 'put', label: 'PUT', meaning: 'tính / nghĩ', family: 'reputation, compute, dispute' },
+  { root: 'quest', label: 'QUEST', meaning: 'hỏi / tìm kiếm', family: 'request, question, conquest' },
+  { root: 'quir', label: 'QUIR', meaning: 'hỏi / tìm kiếm', family: 'inquire, require, acquire' },
+  { root: 'rect', label: 'RECT', meaning: 'thẳng / đúng', family: 'direct, correct, rectangle' },
+  { root: 'reg', label: 'REG', meaning: 'quy tắc / điều hành', family: 'regular, regulate, register' },
+  { root: 'rog', label: 'ROG', meaning: 'hỏi / đòi', family: 'interrogate, arrogant, prerogative' },
+  { root: 'sat', label: 'SAT', meaning: 'đủ / hài lòng', family: 'satisfy, satisfactory, saturate' },
+  { root: 'sci', label: 'SCI', meaning: 'biết / kiến thức', family: 'science, conscious, efficient' },
+  { root: 'scope', label: 'SCOPE', meaning: 'quan sát / phạm vi', family: 'telescope, microscope, scope' },
+  { root: 'secut', label: 'SECUT', meaning: 'theo sau', family: 'consecutive, executive, prosecute' },
+  { root: 'sed', label: 'SED', meaning: 'ngồi', family: 'sediment, sedentary, supersede' },
+  { root: 'sequ', label: 'SEQU', meaning: 'theo sau', family: 'sequence, subsequent, consequence' },
+  { root: 'sess', label: 'SESS', meaning: 'ngồi', family: 'session, assess, possess' },
+  { root: 'simil', label: 'SIMIL', meaning: 'giống nhau', family: 'similar, assimilate, similarity' },
+  { root: 'simul', label: 'SIMUL', meaning: 'cùng lúc', family: 'simultaneous, simulate, simulation' },
+  { root: 'soci', label: 'SOCI', meaning: 'bạn / xã hội', family: 'social, associate, society' },
+  { root: 'sol', label: 'SOL', meaning: 'một mình / mặt trời', family: 'sole, solitary, solar' },
+  { root: 'son', label: 'SON', meaning: 'âm thanh', family: 'sound, resonate, consonant' },
+  { root: 'spec', label: 'SPEC', meaning: 'nhìn', family: 'specific, special, prospect' },
+  { root: 'spic', label: 'SPIC', meaning: 'nhìn', family: 'suspicious, conspicuous, despicable' },
+  { root: 'spond', label: 'SPOND', meaning: 'đáp lại / hứa', family: 'respond, sponsor, correspond' },
+  { root: 'stant', label: 'STANT', meaning: 'đứng', family: 'constant, instant, substantial' },
+  { root: 'strict', label: 'STRICT', meaning: 'siết chặt', family: 'strict, restrict, district' },
+  { root: 'string', label: 'STRING', meaning: 'siết chặt', family: 'stringent, restrain, constrain' },
+  { root: 'sum', label: 'SUM', meaning: 'tổng / lấy', family: 'assume, consume, summary' },
+  { root: 'tact', label: 'TACT', meaning: 'chạm vào', family: 'contact, intact, tactical' },
+  { root: 'tang', label: 'TANG', meaning: 'chạm vào', family: 'tangible, intangible, tangent' },
+  { root: 'ten', label: 'TEN', meaning: 'giữ', family: 'tenant, tenure, maintenance' },
+  { root: 'tens', label: 'TENS', meaning: 'kéo căng', family: 'tension, intensive, extension' },
+  { root: 'term', label: 'TERM', meaning: 'giới hạn / kỳ hạn', family: 'terminate, determine, term' },
+  { root: 'terr', label: 'TERR', meaning: 'đất / vùng', family: 'territory, terrain, terrace' },
+  { root: 'test', label: 'TEST', meaning: 'làm chứng', family: 'attest, contest, testimony' },
+  { root: 'text', label: 'TEXT', meaning: 'dệt / văn bản', family: 'context, textile, texture' },
+  { root: 'therm', label: 'THERM', meaning: 'nhiệt', family: 'thermal, thermometer, thermostat' },
+  { root: 'tort', label: 'TORT', meaning: 'xoắn / vặn', family: 'distort, resort, retort' },
+  { root: 'tribut', label: 'TRIBUT', meaning: 'trao / đóng góp', family: 'contribute, distribute, attribute' },
+  { root: 'turb', label: 'TURB', meaning: 'khuấy động / rối', family: 'disturb, turbulent, perturb' },
+  { root: 'urb', label: 'URB', meaning: 'đô thị / thành phố', family: 'urban, suburb, suburban' },
+  { root: 'vac', label: 'VAC', meaning: 'trống rỗng', family: 'vacant, vacation, evacuate' },
+  { root: 'vad', label: 'VAD', meaning: 'đi vào / qua', family: 'invade, evade, pervade' },
+  { root: 'ven', label: 'VEN', meaning: 'đến', family: 'venue, convenient, revenue' },
+  { root: 'ver', label: 'VER', meaning: 'sự thật / đúng', family: 'verify, verdict, very' },
+  { root: 'via', label: 'VIA', meaning: 'con đường', family: 'via, obvious, deviate' },
+  { root: 'vict', label: 'VICT', meaning: 'chiến thắng', family: 'victory, convict, eviction' },
+  { root: 'vinc', label: 'VINC', meaning: 'thuyết phục / thắng', family: 'convince, invincible, province' },
+  { root: 'vit', label: 'VIT', meaning: 'sự sống', family: 'vital, vitamin, revitalize' },
+  { root: 'viv', label: 'VIV', meaning: 'sống', family: 'survive, vivid, revive' },
+  { root: 'vol', label: 'VOL', meaning: 'ý muốn / bay', family: 'volunteer, voluntary, evolve' },
+  { root: 'volv', label: 'VOLV', meaning: 'cuộn / xoay', family: 'involve, resolve, evolve' },
 ];
 
 const mnemonicCache = new Map<string, string>();
@@ -2875,3 +2999,63 @@ export function lookupFreeRootMnemonic(
 
   return null;
 }
+
+/**
+ * Look up a Vietnamese gloss for a single morpheme (prefix like "un-", suffix like "-ment",
+ * Latin/Greek root like "struct", or common English stem like "precedent").
+ * Reused by freeEtymology.ts so Wiktionary-extracted parts automatically get Vietnamese hints.
+ */
+export function glossMorpheme(rawToken: string): string {
+  const token = rawToken.trim().toLowerCase().replace(/^[*]+/, '');
+  if (!token) return '';
+
+  // Prefix form: "un-", "re-", "pre-"
+  if (token.endsWith('-') && token.length > 1) {
+    const bare = token.slice(0, -1);
+    const pRule = PREFIX_RULES.find((r) => r.affix === bare);
+    if (pRule) return pRule.meaning;
+    const rootHit = ROOT_RULES.find((r) => r.root === bare);
+    if (rootHit) return rootHit.meaning;
+    return '';
+  }
+
+  // Suffix form: "-ment", "-tion", "-ous"
+  if (token.startsWith('-') && token.length > 1) {
+    const bare = token.slice(1);
+    const sRule = SUFFIX_RULES.find((r) => r.affix === bare);
+    if (sRule) return sRule.meaning;
+    if (bare === 'ed') return 'quá khứ / tính từ';
+    if (bare === 'ing') return 'danh động từ / tính từ';
+    if (bare === 's' || bare === 'es') return 'số nhiều';
+    return '';
+  }
+
+  // Exact word / stem / root lookup
+  const local = LOCAL_ROOT_MNEMONICS[token];
+  if (local) return shortLocalGloss(local);
+  if (COMMON_STEMS[token]) return COMMON_STEMS[token];
+  const rRule = ROOT_RULES.find((r) => r.root === token);
+  if (rRule) return rRule.meaning;
+  const pRule = PREFIX_RULES.find((r) => r.affix === token);
+  if (pRule) return pRule.meaning;
+
+  // Strip a trailing Latin/English verb ending like -ere, -are, -ire, -ō
+  const cleanLatin = token
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z]/g, '');
+  if (cleanLatin && cleanLatin !== token) {
+    const latinRoot = ROOT_RULES.find((r) => r.root === cleanLatin);
+    if (latinRoot) return latinRoot.meaning;
+    const latinStem = COMMON_STEMS[cleanLatin];
+    if (latinStem) return latinStem;
+  }
+  const stemMatch = cleanLatin.replace(/(?:ere|are|ire|ari|us|um|is|es|o)$/, '');
+  if (stemMatch.length >= 3) {
+    const sRoot = ROOT_RULES.find((r) => r.root === stemMatch);
+    if (sRoot) return sRoot.meaning;
+  }
+
+  return '';
+}
+

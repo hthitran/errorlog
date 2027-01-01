@@ -629,7 +629,8 @@ const LOCAL_US_IPA: Record<string, LocalEntry> = {
 const freeIpaCache = new Map<string, FreeIpaResult>();
 
 function normalizePosKey(pos: string): PosKey {
-  const p = pos.trim().toLowerCase();
+  const first = pos.split(/[,/;]/)[0] ?? '';
+  const p = first.trim().toLowerCase();
   if (!p) return 'default';
   if (p === 'n.' || p === 'n' || p.startsWith('noun') || p.includes('danh')) return 'n.';
   if (p === 'v.' || p === 'v' || p.startsWith('verb') || p.includes('động')) return 'v.';

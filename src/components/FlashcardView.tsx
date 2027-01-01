@@ -16,6 +16,7 @@ import {
   type SrsQuality,
 } from '../utils/srs';
 import { playSoftSound, speakEnglish } from '../utils/speech';
+import { translateEtymologyStructureVi } from '../utils/freeEtymology';
 import { PixelFishMascot } from './PixelFishMascot';
 import { SeaCreatureSticker } from './SeaCreatureSticker';
 
@@ -632,6 +633,17 @@ export const FlashcardView: React.FC<FlashcardViewProps> = ({
                           <strong className="text-[#e86007]">Mẹo nhớ:</strong> {currentCard.mnemonic}
                         </div>
                       )}
+                      {(currentCard.etymologyVi || currentCard.etymology) && (
+                        <div className="rounded-xl bg-[#eef6ff] px-3.5 py-2 text-[11px] leading-relaxed text-slate-700 space-y-0.5">
+                          <p>
+                            <strong className="text-[#1155c7]">Giải thích gốc từ:</strong>{' '}
+                            {currentCard.etymologyVi || translateEtymologyStructureVi(currentCard.etymology || '')}
+                          </p>
+                          {currentCard.etymology && (
+                            <p className="text-[10px] text-slate-500 italic">{currentCard.etymology}</p>
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     <div className="text-xs text-slate-500">
@@ -812,6 +824,11 @@ export const FlashcardView: React.FC<FlashcardViewProps> = ({
                       </p>
                       {currentItem.mnemonic && (
                         <p className="text-xs text-slate-600 mt-1">Mẹo nhớ: {currentItem.mnemonic}</p>
+                      )}
+                      {(currentItem.etymologyVi || currentItem.etymology) && (
+                        <p className="text-[11px] text-[#1155c7] mt-1">
+                          Giải thích gốc từ: {currentItem.etymologyVi || translateEtymologyStructureVi(currentItem.etymology || '')}
+                        </p>
                       )}
                     </div>
                   </div>

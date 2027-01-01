@@ -252,3 +252,51 @@ export function getCategoryVi(category: string): string {
   }
   return category;
 }
+
+export const VOCAB_POS_OPTIONS = [
+  { value: 'v.', label: 'Động từ' },
+  { value: 'n.', label: 'Danh từ' },
+  { value: 'adj.', label: 'Tính từ' },
+  { value: 'adv.', label: 'Trạng từ' },
+  { value: 'phr. v.', label: 'Cụm động từ' },
+  { value: 'phrase', label: 'Cụm từ' },
+  { value: 'idiom', label: 'Thành ngữ' },
+  { value: 'prep.', label: 'Giới từ' },
+  { value: 'conj.', label: 'Liên từ' },
+  { value: 'pron.', label: 'Đại từ' },
+] as const;
+
+export function parsePosList(pos: string): string[] {
+  const raw = pos.trim();
+  if (!raw) return [];
+  const parts = raw
+    .split(/\s*[,/;]\s*/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  // Deduplicate while preserving order
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const p of parts) {
+    const key = p.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      result.push(p);
+    }
+  }
+  return result;
+}
+
+export function formatPosList(list: string[]): string {
+  const cleaned = list.map((p) => p.trim()).filter(Boolean);
+  const seen = new Set<string>();
+  const unique: string[] = [];
+  for (const p of cleaned) {
+    const key = p.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      unique.push(p);
+    }
+  }
+  return unique.join(', ');
+}
+

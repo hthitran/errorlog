@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Award, Check, HelpCircle, Loader2, RefreshCw, Sparkles, Volume2, X } from 'lucide-react';
+import { Award, Check, ExternalLink, HelpCircle, Loader2, RefreshCw, Sparkles, Volume2, X } from 'lucide-react';
 import type {
   AnswerChoice,
   ErrorSeverity,
@@ -30,11 +30,19 @@ import {
   TOEIC_PART_QUESTION_RANGES,
   TOEIC_PART_WEIGHTS,
   TOEIC_TEST_SETS,
+  VOCAB_POS_OPTIONS,
+  formatPosList,
+  parsePosList,
 } from '../data/constants';
 import { getTodayStr } from '../utils/srs';
 import { speakEnglish } from '../utils/speech';
 import { lookupFreeCambridgeUsIpa } from '../utils/freeIpa';
 import { lookupFreeRootMnemonic } from '../utils/freeMnemonic';
+import {
+  getEtymonlineUrl,
+  getWiktionaryUrl,
+  lookupOpenSourceEtymology,
+} from '../utils/freeEtymology';
 import { calculateFullTestScore } from '../utils/scoreConversion';
 import {
   formatPracticePartsLabel,
@@ -42,19 +50,6 @@ import {
   resolvePracticeTargetParts,
 } from '../utils/analytics';
 import { RECOMMENDED_MINUTES_BY_SCOPE } from './PracticeTimerModal';
-
-const POS_OPTIONS = [
-  { value: 'v.', label: 'Động từ' },
-  { value: 'n.', label: 'Danh từ' },
-  { value: 'adj.', label: 'Tính từ' },
-  { value: 'adv.', label: 'Trạng từ' },
-  { value: 'phr. v.', label: 'Cụm động từ' },
-  { value: 'phrase', label: 'Cụm từ' },
-  { value: 'idiom', label: 'Thành ngữ' },
-  { value: 'prep.', label: 'Giới từ' },
-  { value: 'conj.', label: 'Liên từ' },
-  { value: 'pron.', label: 'Đại từ' },
-];
 
 const ROOT_TIPS: { title: string; formula: string; example: string }[] = [
   {
@@ -205,6 +200,9 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
     example: '',
     clozeTarget: '',
     mnemonic: '',
+    etymology: '',
+    etymologyVi: '',
+    etymologySource: undefined as VocabItem['etymologySource'],
     source: 'Part 5' as ToeicPart,
   });
   const exampleInputRef = useRef<HTMLInputElement | null>(null);
@@ -218,13 +216,18 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
   const ipaAbortRef = useRef<AbortController | null>(null);
   const lastLookedUpRef = useRef('');
 
-  // Auto mnemonic lookup state (word-root only, zero API key, offline)
+  // Auto mnemonic & open-source etymology lookup state (zero API key)
   const [mnemonicStatus, setMnemonicStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [mnemonicNote, setMnemonicNote] = useState('');
   const [mnemonicError, setMnemonicError] = useState('');
+  const [etyStatus, setEtyStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [showMnemonicGuide, setShowMnemonicGuide] = useState(false);
   const mnemonicManuallyEditedRef = useRef(false);
+  const etyManuallyEditedRef = useRef(false);
+  const etyViManuallyEditedRef = useRef(false);
+  const etyAbortRef = useRef<AbortController | null>(null);
   const lastMnemonicKeyRef = useRef('');
+  const lastEtyWordRef = useRef('');
 
   // Grammar form
   const [gForm, setGForm] = useState({
@@ -365,6 +368,9 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
       setVForm({
         ...rest,
         clozeTarget: rest.clozeTarget || '',
+        etymology: rest.etymology || '',
+        etymologyVi: rest.etymologyVi || '',
+        etymologySource: rest.etymologySource,
       });
     } else {
       setVForm({
@@ -379,6 +385,9 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
         example: '',
         clozeTarget: '',
         mnemonic: '',
+        etymology: '',
+        etymologyVi: '',
+        etymologySource: undefined,
         source: 'Part 5',
       });
     }
@@ -448,13 +457,20 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
     setMnemonicStatus('idle');
     setMnemonicNote('');
     setMnemonicError('');
+    setEtyStatus('idle');
     setShowMnemonicGuide(false);
     mnemonicManuallyEditedRef.current = Boolean(editingVocab?.id && editingVocab.mnemonic);
+    etyManuallyEditedRef.current = Boolean(editingVocab?.id && editingVocab.etymology);
+    etyViManuallyEditedRef.current = Boolean(editingVocab?.id && editingVocab.etymologyVi);
     lastMnemonicKeyRef.current = editingVocab?.id && editingVocab.mnemonic
       ? `${editingVocab.word.trim().toLowerCase()}||${editingVocab.meaning.trim().toLowerCase()}`
       : '';
+    lastEtyWordRef.current = editingVocab?.id && editingVocab.etymology && editingVocab.etymologyVi
+      ? editingVocab.word.trim().toLowerCase()
+      : '';
     return () => {
       ipaAbortRef.current?.abort();
+      etyAbortRef.current?.abort();
     };
   }, [open, editingListening, editingReading, editingVocab, editingGrammar, partStats, practiceInitialDate]);
 
@@ -528,6 +544,82 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
     return () => window.clearTimeout(timer);
   }, [open, kind, vForm.word, vForm.pos, fetchCambridgeIpa]);
 
+  const fetchOpenEtymology = useCallback(
+    async (
+      word: string,
+      meaning: string,
+      force = false,
+      localSource?: 'local' | 'rules'
+    ) => {
+      const cleanWord = word.trim();
+      const lower = cleanWord.toLowerCase();
+      if (cleanWord.length < 2 || !/[a-zA-Z]/.test(cleanWord)) {
+        setEtyStatus('idle');
+        return;
+      }
+      if (!force && etyManuallyEditedRef.current && lastEtyWordRef.current === lower) {
+        return;
+      }
+      if (!force && lastEtyWordRef.current === lower) {
+        return;
+      }
+
+      etyAbortRef.current?.abort();
+      const controller = new AbortController();
+      etyAbortRef.current = controller;
+      setEtyStatus('loading');
+
+      try {
+        const result = await lookupOpenSourceEtymology(cleanWord, meaning, controller.signal);
+        if (controller.signal.aborted) return;
+
+        lastEtyWordRef.current = lower;
+        if (!result) {
+          setEtyStatus('error');
+          if (!localSource) {
+            setMnemonicStatus((prev) => (prev === 'loading' ? 'error' : prev));
+            setMnemonicError('Chưa tìm thấy gốc từ tự động trên Wiktionary. Bạn có thể bấm Etymonline bên dưới hoặc tự ghi ngắn.');
+          }
+          return;
+        }
+
+        setEtyStatus('success');
+        setVForm((prev) => {
+          if (prev.word.trim().toLowerCase() !== lower) return prev;
+          const next = { ...prev };
+          if (force || !etyManuallyEditedRef.current || !prev.etymology.trim()) {
+            next.etymology = result.etymology;
+            next.etymologySource = 'wiktionary';
+          }
+          if (result.etymologyVi && (force || !etyViManuallyEditedRef.current || !prev.etymologyVi.trim())) {
+            next.etymologyVi = result.etymologyVi;
+            next.etymologySource = 'wiktionary';
+          }
+          // Fill mnemonic from Wiktionary root breakdown if no local curated entry exists
+          const shouldFillMnemonic =
+            result.breakdown &&
+            ((!mnemonicManuallyEditedRef.current && localSource !== 'local' && (!prev.mnemonic.trim() || localSource === 'rules' || prev.etymologySource === 'wiktionary')) ||
+              (force && localSource !== 'local'));
+          if (shouldFillMnemonic) {
+            next.mnemonic = result.breakdown;
+            next.etymologySource = 'wiktionary';
+          }
+          return next;
+        });
+
+        if (result.breakdown && localSource !== 'local') {
+          setMnemonicStatus('success');
+          setMnemonicError('');
+        }
+      } catch (err: unknown) {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        if (err instanceof Error && err.name === 'AbortError') return;
+        setEtyStatus('error');
+      }
+    },
+    []
+  );
+
   const fetchMnemonic = useCallback(
     (
       word: string,
@@ -542,6 +634,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
         setMnemonicStatus('idle');
         setMnemonicNote('');
         setMnemonicError('');
+        setEtyStatus('idle');
         return;
       }
 
@@ -557,27 +650,33 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
         force ? previous : ''
       );
 
-      if (!result?.mnemonic) {
-        setMnemonicStatus('error');
+      if (result?.mnemonic) {
+        lastMnemonicKeyRef.current = key;
+        mnemonicManuallyEditedRef.current = false;
+        setVForm((prev) => {
+          if (prev.word.trim().toLowerCase() !== cleanWord.toLowerCase()) return prev;
+          return {
+            ...prev,
+            mnemonic: result.mnemonic,
+            etymologySource: prev.etymologySource === 'wiktionary' && prev.etymology ? 'wiktionary' : result.source,
+          };
+        });
+        setMnemonicNote(result.note || '');
+        setMnemonicStatus('success');
+        setMnemonicError('');
+      } else {
+        setMnemonicStatus('loading');
         setMnemonicNote('');
-        setMnemonicError('Từ này chưa có gốc Latin/Hy Lạp rõ ràng. Bạn có thể tự ghi ngắn theo khung Hướng dẫn bên cạnh.');
-        return;
+        setMnemonicError('');
       }
 
-      lastMnemonicKeyRef.current = key;
-      mnemonicManuallyEditedRef.current = false;
-      setVForm((prev) => {
-        if (prev.word.trim().toLowerCase() !== cleanWord.toLowerCase()) return prev;
-        return { ...prev, mnemonic: result.mnemonic };
-      });
-      setMnemonicNote(result.note || '');
-      setMnemonicStatus('success');
-      setMnemonicError('');
+      // Also fetch real open-source etymology from Wiktionary (CORS-enabled, zero API key)
+      void fetchOpenEtymology(cleanWord, cleanMeaning, force, result?.source);
     },
-    []
+    [fetchOpenEtymology]
   );
 
-  // Auto-generate word-root mnemonic offline (zero API key) once word is typed (and refine when meaning updates)
+  // Auto-generate word-root mnemonic offline + enrich with open-source Wiktionary etymology
   useEffect(() => {
     if (!open || kind !== 'vocab') return;
     const cleanWord = vForm.word.trim();
@@ -586,15 +685,16 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
       setMnemonicStatus('idle');
       setMnemonicNote('');
       setMnemonicError('');
+      setEtyStatus('idle');
       return;
     }
-    if (mnemonicManuallyEditedRef.current) return;
+    if (mnemonicManuallyEditedRef.current && etyManuallyEditedRef.current) return;
     const key = `${cleanWord.toLowerCase()}||${cleanMeaning.toLowerCase()}`;
-    if (lastMnemonicKeyRef.current === key) return;
+    if (lastMnemonicKeyRef.current === key && lastEtyWordRef.current === cleanWord.toLowerCase()) return;
 
     const timer = window.setTimeout(() => {
       fetchMnemonic(cleanWord, vForm.pos, cleanMeaning, false);
-    }, 350);
+    }, 380);
 
     return () => window.clearTimeout(timer);
   }, [open, kind, vForm.word, vForm.pos, vForm.meaning, fetchMnemonic]);
@@ -1239,15 +1339,19 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
               onSaveVocab(
                 {
                   ...vForm,
+                  pos: formatPosList(parsePosList(vForm.pos)) || 'v.',
                   clozeTarget: vForm.clozeTarget.trim() || undefined,
+                  etymology: vForm.etymology.trim() || undefined,
+                  etymologyVi: vForm.etymologyVi.trim() || undefined,
+                  etymologySource: vForm.etymology.trim() || vForm.etymologyVi.trim() || vForm.etymologySource ? vForm.etymologySource : undefined,
                 },
                 editingVocab?.id
               );
               onClose();
             }}
           >
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="col-span-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="sm:col-span-2">
                 <label className={LABEL_CLS}>Từ / Cụm từ *</label>
                 <input
                   type="text"
@@ -1255,32 +1359,13 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                   value={vForm.word}
                   onChange={(e) => {
                     ipaManuallyEditedRef.current = false;
+                    etyManuallyEditedRef.current = false;
+                    etyViManuallyEditedRef.current = false;
                     setVForm({ ...vForm, word: e.target.value });
                   }}
                   placeholder="vd: record, postpone, complimentary"
                   className={INPUT_CLS}
                 />
-              </div>
-              <div>
-                <label className={LABEL_CLS}>Từ loại</label>
-                <select
-                  value={POS_OPTIONS.some((o) => o.value === vForm.pos) ? vForm.pos : '__custom__'}
-                  onChange={(e) => {
-                    const nextPos = e.target.value === '__custom__' ? vForm.pos : e.target.value;
-                    ipaManuallyEditedRef.current = false;
-                    setVForm({ ...vForm, pos: nextPos });
-                  }}
-                  className={INPUT_CLS}
-                >
-                  {POS_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                  {!POS_OPTIONS.some((o) => o.value === vForm.pos) && vForm.pos && (
-                    <option value="__custom__">{vForm.pos}</option>
-                  )}
-                </select>
               </div>
               <div>
                 <label className={LABEL_CLS}>Nguồn</label>
@@ -1289,6 +1374,61 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                 </select>
               </div>
             </div>
+
+            {(() => {
+              const selectedPos = parsePosList(vForm.pos);
+              const knownValues = new Set<string>(VOCAB_POS_OPTIONS.map((o) => o.value));
+              const customPos = selectedPos.filter((p) => !knownValues.has(p));
+              const allChips = [
+                ...VOCAB_POS_OPTIONS.map((o) => ({ value: o.value as string, label: o.label as string })),
+                ...customPos.map((c) => ({ value: c, label: c })),
+              ];
+              const togglePos = (val: string) => {
+                const exists = selectedPos.some((p) => p.toLowerCase() === val.toLowerCase());
+                if (exists && selectedPos.length === 1) return;
+                const nextList = exists
+                  ? selectedPos.filter((p) => p.toLowerCase() !== val.toLowerCase())
+                  : [...selectedPos, val];
+                ipaManuallyEditedRef.current = false;
+                setVForm((prev) => ({ ...prev, pos: formatPosList(nextList) }));
+              };
+              return (
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                    <label className="text-xs font-semibold text-slate-600">
+                      Từ loại <span className="font-normal text-slate-400">(chọn nhiều được)</span>
+                    </label>
+                    <span className="text-[11px] font-semibold text-[#1155c7]">
+                      {selectedPos.length > 0 ? selectedPos.join(', ') : 'Chưa chọn'}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {allChips.map((chip) => {
+                      const active = selectedPos.some((p) => p.toLowerCase() === chip.value.toLowerCase());
+                      return (
+                        <button
+                          key={chip.value}
+                          type="button"
+                          onClick={() => togglePos(chip.value)}
+                          aria-pressed={active}
+                          className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
+                            active
+                              ? 'border-[#196eef] bg-[#eef6ff] text-[#1155c7] font-semibold'
+                              : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50'
+                          }`}
+                        >
+                          {active && <Check className="h-3 w-3 stroke-[2.5]" />}
+                          <span>{chip.label}</span>
+                          {chip.label !== chip.value && (
+                            <span className="text-[10px] opacity-65">{chip.value}</span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
@@ -1460,10 +1600,10 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
               })()}
             </div>
 
-            <div>
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="text-xs font-semibold text-slate-600">Mẹo nhớ gốc từ</label>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setShowMnemonicGuide((s) => !s)}
@@ -1474,19 +1614,21 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                   </button>
                   <button
                     type="button"
-                    disabled={!vForm.word.trim() || mnemonicStatus === 'loading'}
+                    disabled={!vForm.word.trim() || mnemonicStatus === 'loading' || etyStatus === 'loading'}
                     onClick={() => {
                       mnemonicManuallyEditedRef.current = false;
+                      etyManuallyEditedRef.current = false;
+                      etyViManuallyEditedRef.current = false;
                       void fetchMnemonic(vForm.word, vForm.pos, vForm.meaning, true, vForm.mnemonic);
                     }}
                     className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold text-[#e86007] bg-[#fff4eb] hover:bg-[#ffe8d4] disabled:opacity-40 transition-colors"
                   >
-                    {mnemonicStatus === 'loading' ? (
+                    {mnemonicStatus === 'loading' || etyStatus === 'loading' ? (
                       <Loader2 className="h-3 w-3 animate-spin" />
                     ) : (
                       <RefreshCw className="h-3 w-3" />
                     )}
-                    <span>{vForm.mnemonic.trim() ? 'Phân tích lại' : 'Tách gốc từ'}</span>
+                    <span>{vForm.mnemonic.trim() ? 'Phân tích lại' : 'Tách gốc & Etymology'}</span>
                   </button>
                 </div>
               </div>
@@ -1499,26 +1641,80 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                   setVForm({ ...vForm, mnemonic: e.target.value });
                 }}
                 placeholder={
-                  mnemonicStatus === 'loading'
-                    ? 'Đang phân tích tiền tố / gốc từ / hậu tố...'
+                  mnemonicStatus === 'loading' || etyStatus === 'loading'
+                    ? 'Đang tách gốc từ & tra Wiktionary...'
                     : 'vd: POST (sau) + PONE (đặt) → đặt ra sau = trì hoãn'
                 }
                 className={INPUT_CLS}
               />
 
-              {(mnemonicStatus === 'loading' || (mnemonicStatus === 'error' && mnemonicError)) && (
-                <div className="mt-1 text-xs">
-                  {mnemonicStatus === 'loading' && (
-                    <span className="text-[#196eef]">Đang phân tích gốc từ...</span>
-                  )}
-                  {mnemonicStatus === 'error' && mnemonicError && (
-                    <span className="text-amber-700">{mnemonicError}</span>
+              {/* Open-source Etymology (Wiktionary + Etymonline link) */}
+              <div className="rounded-xl border border-slate-200/90 bg-slate-50/75 p-2.5 space-y-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11px] font-semibold text-slate-600">Nguồn gốc (Etymology)</span>
+                    {vForm.etymologySource === 'wiktionary' && (
+                      <span className="rounded bg-[#eef6ff] px-1.5 py-0.5 text-[10px] font-semibold text-[#1155c7]">
+                        Wiktionary · Mở
+                      </span>
+                    )}
+                    {etyStatus === 'loading' && (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#196eef]">
+                        <Loader2 className="h-2.5 w-2.5 animate-spin" />
+                        Đang tra...
+                      </span>
+                    )}
+                  </div>
+                  {vForm.word.trim() && (
+                    <div className="flex items-center gap-2.5 text-[11px]">
+                      <a
+                        href={getEtymonlineUrl(vForm.word)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-0.5 font-semibold text-[#1155c7] hover:underline"
+                      >
+                        <span>Etymonline</span>
+                        <ExternalLink className="h-2.5 w-2.5" />
+                      </a>
+                      <a
+                        href={getWiktionaryUrl(vForm.word)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-0.5 font-medium text-slate-600 hover:text-[#1155c7] hover:underline"
+                      >
+                        <span>Wiktionary</span>
+                        <ExternalLink className="h-2.5 w-2.5" />
+                      </a>
+                    </div>
                   )}
                 </div>
-              )}
+                <textarea
+                  rows={2}
+                  value={vForm.etymologyVi}
+                  onChange={(e) => {
+                    etyViManuallyEditedRef.current = true;
+                    setVForm({ ...vForm, etymologyVi: e.target.value });
+                  }}
+                  placeholder="Giải thích nguồn gốc bằng tiếng Việt (tự động dịch khi nhập từ)..."
+                  className="w-full rounded-lg border border-[#bcddff] bg-[#f7fbff] px-2.5 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#196eef] focus:outline-none"
+                />
+                <textarea
+                  rows={2}
+                  value={vForm.etymology}
+                  onChange={(e) => {
+                    etyManuallyEditedRef.current = true;
+                    setVForm({ ...vForm, etymology: e.target.value });
+                  }}
+                  placeholder="Nguyên gốc tiếng Anh từ điển mở Wiktionary..."
+                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] text-slate-600 placeholder:text-slate-400 focus:border-[#196eef] focus:outline-none"
+                />
+                {mnemonicStatus === 'error' && mnemonicError && (
+                  <p className="text-[11px] text-amber-700 leading-snug">{mnemonicError}</p>
+                )}
+              </div>
 
               {showMnemonicGuide && (
-                <div className="mt-3 rounded-xl border border-[#196eef]/16 bg-[#f5faff] p-3.5 space-y-2.5 animate-pop-in">
+                <div className="rounded-xl border border-[#196eef]/16 bg-[#f5faff] p-3.5 space-y-2.5 animate-pop-in">
                   <p className="text-xs font-bold text-[#1155c7]">
                     Cách ghi nhớ từ vựng TOEIC bằng gốc từ (Tiền tố · Gốc · Hậu tố)
                   </p>

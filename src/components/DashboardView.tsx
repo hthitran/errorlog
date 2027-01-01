@@ -688,311 +688,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </section>
       </div>
 
-      {/* Full Test Score Tracker & Chart */}
-      <section className="glass-panel relative rounded-2xl border-2 border-[#d8cbff] p-6">
-        <div className="hidden sm:block absolute -top-4 right-8 z-20 pointer-events-none">
-          <SeaCreatureSticker kind="turtle" size={28} float />
-        </div>
-        <div className="hidden sm:block absolute -bottom-2.5 left-8 z-20 pointer-events-none">
-          <SeaCreatureSticker kind="coralLav" size={20} />
-        </div>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="flex items-center gap-2.5">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[#BCA4FF] text-[#2e1065] shrink-0">
-                <Award className="h-4.5 w-4.5" />
-              </span>
-              <h2 className="font-borel-icon text-xl sm:text-2xl text-[#4c1d95]">
-                Full Test
-              </h2>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setShowConversionTable((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#BCA4FF] bg-[#BCA4FF]/20 px-3 py-2 text-xs font-semibold text-[#4c1d95] hover:bg-[#BCA4FF]/35 transition-colors whitespace-nowrap shrink-0"
-            >
-              <Table2 className="h-3.5 w-3.5" />
-              <span>Bảng quy đổi</span>
-              {showConversionTable ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-            </button>
-            <button
-              type="button"
-              onClick={onOpenScoreModal}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#2EAD7B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#238e64] transition-colors whitespace-nowrap shrink-0"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>Ghi điểm Full Test</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Collapsible Conversion Reference Table (Solid pastel surface, zero gradient) */}
-        {showConversionTable && (
-          <div className="mt-4 rounded-2xl border border-[#BCA4FF] bg-[#BCA4FF]/12 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <p className="text-xs font-semibold text-[#4c1d95]">
-                Bảng quy đổi điểm TOEIC tham khảo (số câu đúng → khung điểm quy đổi)
-              </p>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="overflow-hidden rounded-xl border border-[#F4A7D2] bg-white">
-                <div className="bg-[#F4A7D2]/30 px-3 py-2 text-xs font-bold text-[#831843] flex justify-between">
-                  <span>Listening</span>
-                  <span>Scaled Score</span>
-                </div>
-                <div className="max-h-60 overflow-y-auto divide-y divide-[#F4A7D2]/25 text-xs tabular-nums">
-                  {LISTENING_SCORE_TABLE.map((row) => (
-                    <div key={`L-${row.rawMin}`} className="flex justify-between px-3 py-1.5 hover:bg-[#F4A7D2]/15">
-                      <span className="font-medium text-slate-700">
-                        {row.rawMin === row.rawMax ? `${row.rawMin}` : `${row.rawMin}–${row.rawMax}`} câu
-                      </span>
-                      <span className="font-semibold text-[#9d174d]">
-                        {row.scaledMin === row.scaledMax ? row.scaledMin : `${row.scaledMin}–${row.scaledMax}`}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="overflow-hidden rounded-xl border border-[#2EAD7B]/60 bg-white">
-                <div className="bg-[#2EAD7B]/15 px-3 py-2 text-xs font-bold text-[#14532d] flex justify-between">
-                  <span>Reading</span>
-                  <span>Scaled Score</span>
-                </div>
-                <div className="max-h-60 overflow-y-auto divide-y divide-[#2EAD7B]/15 text-xs tabular-nums">
-                  {READING_SCORE_TABLE.map((row) => (
-                    <div key={`R-${row.rawMin}`} className="flex justify-between px-3 py-1.5 hover:bg-[#2EAD7B]/10">
-                      <span className="font-medium text-slate-700">
-                        {row.rawMin === row.rawMax ? `${row.rawMin}` : `${row.rawMin}–${row.rawMax}`} câu
-                      </span>
-                      <span className="font-semibold text-[#197a54]">
-                        {row.scaledMin === row.scaledMax ? row.scaledMin : `${row.scaledMin}–${row.scaledMax}`}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {scoredTestsChronological.length === 0 ? (
-          <div className="mt-5 rounded-2xl border-2 border-dashed border-[#BCA4FF] bg-[#BCA4FF]/10 py-10 px-4 text-center">
-            <p className="text-sm font-medium text-slate-700">
-              Bạn chưa lưu kết quả Full Test (200 câu) nào.
-            </p>
-            <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
-              Sau khi làm xong một đề ETS, YBM hoặc Sinagong, nhập số câu Listening &amp; Reading đúng để xem điểm ước tính và biểu đồ tiến bộ của bạn!
-            </p>
-            <button
-              type="button"
-              onClick={onOpenScoreModal}
-              className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[#2EAD7B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#238e64] transition-colors"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>Nhập kết quả Full Test đầu tiên</span>
-            </button>
-          </div>
-        ) : (
-          <div className="mt-5 space-y-5">
-            {/* 4 Score Summary Cards */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 tabular-nums">
-              <div className="rounded-xl border border-[#BCA4FF] bg-[#BCA4FF]/20 p-3.5">
-                <div className="text-xs font-medium text-[#4c1d95]">Điểm cao nhất</div>
-                <div className="mt-1 text-2xl font-extrabold text-[#4c1d95]">~{scoreSummary.bestTotal}</div>
-                <div className="text-[11px] text-[#5b21b6]">trên {scoredTestsChronological.length} bài thi thử</div>
-              </div>
-              <div className="rounded-xl border border-amber-300 bg-[#FEF08A]/70 p-3.5">
-                <div className="text-xs font-medium text-[#713f12]">Lần gần nhất</div>
-                <div className="mt-1 text-2xl font-extrabold text-[#713f12]">~{scoreSummary.latestTotal}</div>
-                <div className="text-[11px] text-[#854d0e]">Trung bình: ~{scoreSummary.avgTotal}đ</div>
-              </div>
-              <div className="rounded-xl border border-[#F4A7D2] bg-[#F4A7D2]/25 p-3.5">
-                <div className="text-xs font-medium text-[#831843]">Listening cao nhất</div>
-                <div className="mt-1 text-2xl font-extrabold text-[#9d174d]">~{scoreSummary.bestListening}</div>
-                <div className="text-[11px] text-[#831843]">Mục tiêu: {targetBreakdown.listening.targetScore}đ</div>
-              </div>
-              <div className="rounded-xl border border-[#2EAD7B]/60 bg-[#2EAD7B]/12 p-3.5">
-                <div className="text-xs font-medium text-[#14532d]">Reading cao nhất</div>
-                <div className="mt-1 text-2xl font-extrabold text-[#197a54]">~{scoreSummary.bestReading}</div>
-                <div className="text-[11px] text-[#14532d]">Mục tiêu: {targetBreakdown.reading.targetScore}đ</div>
-              </div>
-            </div>
-
-            {/* Chart (Solid fills, zero gradients) */}
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <span className="text-xs font-semibold text-slate-700">
-                  Biểu đồ biến động điểm qua từng lần luyện Full Test
-                </span>
-                <div className="flex flex-wrap items-center gap-3 text-xs font-semibold tabular-nums">
-                  <span className="text-[#5b21b6]">— Tổng điểm</span>
-                  <span className="text-[#9d174d]">— Listening</span>
-                  <span className="text-[#2EAD7B]">— Reading</span>
-                  <span className="rounded bg-[#FEF08A] px-1.5 py-0.5 text-[#713f12]">- - Mục tiêu ({numericTarget}đ)</span>
-                </div>
-              </div>
-              <div className="h-64 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <ComposedChart
-                    data={scoredTestsChronological}
-                    margin={{ top: 12, right: 16, left: -12, bottom: 0 }}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                    <XAxis
-                      dataKey="indexLabel"
-                      tick={{ fill: '#475569', fontSize: 11 }}
-                      axisLine={false}
-                      tickLine={false}
-                    />
-                    <YAxis
-                      domain={[0, 990]}
-                      ticks={[0, 250, 500, 750, 990]}
-                      tick={{ fill: '#64748b', fontSize: 11 }}
-                      axisLine={false}
-                      tickLine={false}
-                    />
-                    <Tooltip
-                      content={({ active, payload }) => {
-                        if (!active || !payload || payload.length === 0) return null;
-                        const row = payload[0]?.payload as (typeof scoredTestsChronological)[number] | undefined;
-                        if (!row) return null;
-                        return (
-                          <div className="rounded-xl border border-[#BCA4FF] bg-white px-3.5 py-2.5 shadow-md text-xs space-y-1 tabular-nums">
-                            <div className="font-bold text-slate-900">{row.testLabel}</div>
-                            <div className="text-slate-500">{formatViFullDate(row.date)}</div>
-                            <div className="pt-1 border-t border-slate-100 font-bold text-[#5b21b6]">
-                              Tổng ước tính: ~{row.totalEst}đ ({row.totalMin}–{row.totalMax})
-                            </div>
-                            <div className="text-[#9d174d]">
-                              Listening: {row.listeningCorrect}/100 câu → ~{row.listeningEst}đ ({row.listeningMin}–{row.listeningMax})
-                            </div>
-                            <div className="text-[#197a54]">
-                              Reading: {row.readingCorrect}/100 câu → ~{row.readingEst}đ ({row.readingMin}–{row.readingMax})
-                            </div>
-                          </div>
-                        );
-                      }}
-                    />
-                    <ReferenceLine
-                      y={numericTarget}
-                      stroke="#eab308"
-                      strokeDasharray="6 4"
-                      strokeWidth={2}
-                      label={{
-                        value: `Mục tiêu ${numericTarget}`,
-                        position: 'insideTopRight',
-                        fill: '#854d0e',
-                        fontSize: 11,
-                        fontWeight: 700,
-                      }}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="totalEst"
-                      name="Tổng ước tính"
-                      stroke="#7c3aed"
-                      strokeWidth={2.75}
-                      fill="#BCA4FF"
-                      fillOpacity={0.22}
-                      dot={{ r: 4, fill: '#BCA4FF', strokeWidth: 2, stroke: '#5b21b6' }}
-                      activeDot={{ r: 6, fill: '#7c3aed' }}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="listeningEst"
-                      name="Listening"
-                      stroke="#F4A7D2"
-                      strokeWidth={2.75}
-                      dot={{ r: 3.5, fill: '#F4A7D2', stroke: '#9d174d', strokeWidth: 1.5 }}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="readingEst"
-                      name="Reading"
-                      stroke="#2EAD7B"
-                      strokeWidth={2.5}
-                      dot={{ r: 3.5, fill: '#2EAD7B' }}
-                    />
-                  </ComposedChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-
-            {/* Score History Table */}
-            <div className="w-full overflow-x-auto md:overflow-x-visible">
-              <table className="w-full table-fixed text-left border-collapse text-xs sm:text-[13px]">
-                <thead>
-                  <tr className="border-b border-slate-200 text-[11px] font-semibold text-slate-500">
-                    <th className="w-[10%] py-2 pr-2">Ngày</th>
-                    <th className="w-[22%] py-2 px-2">Bộ đề</th>
-                    <th className="w-[16%] py-2 px-2 text-[#9d174d]">Listening</th>
-                    <th className="w-[16%] py-2 px-2 text-[#197a54]">Reading</th>
-                    <th className="w-[17%] py-2 px-2 text-[#4c1d95]">Tổng ước tính</th>
-                    <th className="w-[12%] py-2 px-2">So mục tiêu</th>
-                    <th className="w-[7%] py-2 pl-1 text-right">Xóa</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200/70 tabular-nums">
-                  {scoredTestsNewest.map((row) => {
-                    const diff = row.totalEst - numericTarget;
-                    return (
-                      <tr key={row.id} className="hover:bg-[#BCA4FF]/10 transition-colors">
-                        <td className="py-2.5 pr-2 text-slate-600">
-                          {formatViShortDate(row.date)}
-                        </td>
-                        <td className="py-2.5 px-2 break-words">
-                          <div className="font-semibold text-slate-900">{row.testLabel}</div>
-                          {row.notes && <div className="text-[11px] text-slate-500">{row.notes}</div>}
-                        </td>
-                        <td className="py-2.5 px-2 break-words">
-                          <div className="font-semibold text-[#9d174d]">~{row.listeningEst}đ</div>
-                          <div className="text-[11px] text-slate-500">({row.listeningCorrect}/100)</div>
-                        </td>
-                        <td className="py-2.5 px-2 break-words">
-                          <div className="font-semibold text-[#197a54]">~{row.readingEst}đ</div>
-                          <div className="text-[11px] text-slate-500">({row.readingCorrect}/100)</div>
-                        </td>
-                        <td className="py-2.5 px-2 break-words">
-                          <div className="font-bold text-[#4c1d95]">~{row.totalEst}đ</div>
-                          <div className="text-[11px] text-slate-500">
-                            ({row.totalMin}–{row.totalMax})
-                          </div>
-                        </td>
-                        <td className="py-2.5 px-2 font-semibold">
-                          <span
-                            className={`inline-block rounded-md px-2 py-0.5 text-xs ${
-                              diff >= 0
-                                ? 'bg-[#2EAD7B]/15 text-[#14532d]'
-                                : 'bg-[#FEF08A] text-[#713f12]'
-                            }`}
-                          >
-                            {diff >= 0 ? `+${diff}đ` : `${diff}đ`}
-                          </span>
-                        </td>
-                        <td className="py-2.5 pl-1 text-right">
-                          <button
-                            type="button"
-                            onClick={() => onDeleteFullTestScore(row.id)}
-                            aria-label={`Xóa kết quả ${row.testLabel}`}
-                            className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition-colors"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-      </section>
-
       {/* Practice Log Calendar */}
       <section className="glass-panel relative rounded-2xl border-2 border-[#b8e8d4] p-6">
         <div className="hidden sm:flex items-end gap-1 absolute -top-4 right-8 z-20 pointer-events-none">
@@ -1334,6 +1029,311 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
           </div>
         </div>
+      </section>
+
+      {/* Full Test Score Tracker & Chart */}
+      <section className="glass-panel relative rounded-2xl border-2 border-[#d8cbff] p-6">
+        <div className="hidden sm:block absolute -top-4 right-8 z-20 pointer-events-none">
+          <SeaCreatureSticker kind="turtle" size={28} float />
+        </div>
+        <div className="hidden sm:block absolute -bottom-2.5 left-8 z-20 pointer-events-none">
+          <SeaCreatureSticker kind="coralLav" size={20} />
+        </div>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <div className="flex items-center gap-2.5">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[#BCA4FF] text-[#2e1065] shrink-0">
+                <Award className="h-4.5 w-4.5" />
+              </span>
+              <h2 className="font-borel-icon text-xl sm:text-2xl text-[#4c1d95]">
+                Full Test
+              </h2>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowConversionTable((v) => !v)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#BCA4FF] bg-[#BCA4FF]/20 px-3 py-2 text-xs font-semibold text-[#4c1d95] hover:bg-[#BCA4FF]/35 transition-colors whitespace-nowrap shrink-0"
+            >
+              <Table2 className="h-3.5 w-3.5" />
+              <span>Bảng quy đổi</span>
+              {showConversionTable ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+            </button>
+            <button
+              type="button"
+              onClick={onOpenScoreModal}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#2EAD7B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#238e64] transition-colors whitespace-nowrap shrink-0"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Ghi điểm Full Test</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Collapsible Conversion Reference Table (Solid pastel surface, zero gradient) */}
+        {showConversionTable && (
+          <div className="mt-4 rounded-2xl border border-[#BCA4FF] bg-[#BCA4FF]/12 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <p className="text-xs font-semibold text-[#4c1d95]">
+                Bảng quy đổi điểm TOEIC tham khảo (số câu đúng → khung điểm quy đổi)
+              </p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="overflow-hidden rounded-xl border border-[#F4A7D2] bg-white">
+                <div className="bg-[#F4A7D2]/30 px-3 py-2 text-xs font-bold text-[#831843] flex justify-between">
+                  <span>Listening</span>
+                  <span>Scaled Score</span>
+                </div>
+                <div className="max-h-60 overflow-y-auto divide-y divide-[#F4A7D2]/25 text-xs tabular-nums">
+                  {LISTENING_SCORE_TABLE.map((row) => (
+                    <div key={`L-${row.rawMin}`} className="flex justify-between px-3 py-1.5 hover:bg-[#F4A7D2]/15">
+                      <span className="font-medium text-slate-700">
+                        {row.rawMin === row.rawMax ? `${row.rawMin}` : `${row.rawMin}–${row.rawMax}`} câu
+                      </span>
+                      <span className="font-semibold text-[#9d174d]">
+                        {row.scaledMin === row.scaledMax ? row.scaledMin : `${row.scaledMin}–${row.scaledMax}`}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="overflow-hidden rounded-xl border border-[#2EAD7B]/60 bg-white">
+                <div className="bg-[#2EAD7B]/15 px-3 py-2 text-xs font-bold text-[#14532d] flex justify-between">
+                  <span>Reading</span>
+                  <span>Scaled Score</span>
+                </div>
+                <div className="max-h-60 overflow-y-auto divide-y divide-[#2EAD7B]/15 text-xs tabular-nums">
+                  {READING_SCORE_TABLE.map((row) => (
+                    <div key={`R-${row.rawMin}`} className="flex justify-between px-3 py-1.5 hover:bg-[#2EAD7B]/10">
+                      <span className="font-medium text-slate-700">
+                        {row.rawMin === row.rawMax ? `${row.rawMin}` : `${row.rawMin}–${row.rawMax}`} câu
+                      </span>
+                      <span className="font-semibold text-[#197a54]">
+                        {row.scaledMin === row.scaledMax ? row.scaledMin : `${row.scaledMin}–${row.scaledMax}`}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {scoredTestsChronological.length === 0 ? (
+          <div className="mt-5 rounded-2xl border-2 border-dashed border-[#BCA4FF] bg-[#BCA4FF]/10 py-10 px-4 text-center">
+            <p className="text-sm font-medium text-slate-700">
+              Bạn chưa lưu kết quả Full Test (200 câu) nào.
+            </p>
+            <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
+              Sau khi làm xong một đề ETS, YBM hoặc Sinagong, nhập số câu Listening &amp; Reading đúng để xem điểm ước tính và biểu đồ tiến bộ của bạn!
+            </p>
+            <button
+              type="button"
+              onClick={onOpenScoreModal}
+              className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[#2EAD7B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#238e64] transition-colors"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Nhập kết quả Full Test đầu tiên</span>
+            </button>
+          </div>
+        ) : (
+          <div className="mt-5 space-y-5">
+            {/* 4 Score Summary Cards */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 tabular-nums">
+              <div className="rounded-xl border border-[#BCA4FF] bg-[#BCA4FF]/20 p-3.5">
+                <div className="text-xs font-medium text-[#4c1d95]">Điểm cao nhất</div>
+                <div className="mt-1 text-2xl font-extrabold text-[#4c1d95]">~{scoreSummary.bestTotal}</div>
+                <div className="text-[11px] text-[#5b21b6]">trên {scoredTestsChronological.length} bài thi thử</div>
+              </div>
+              <div className="rounded-xl border border-amber-300 bg-[#FEF08A]/70 p-3.5">
+                <div className="text-xs font-medium text-[#713f12]">Lần gần nhất</div>
+                <div className="mt-1 text-2xl font-extrabold text-[#713f12]">~{scoreSummary.latestTotal}</div>
+                <div className="text-[11px] text-[#854d0e]">Trung bình: ~{scoreSummary.avgTotal}đ</div>
+              </div>
+              <div className="rounded-xl border border-[#F4A7D2] bg-[#F4A7D2]/25 p-3.5">
+                <div className="text-xs font-medium text-[#831843]">Listening cao nhất</div>
+                <div className="mt-1 text-2xl font-extrabold text-[#9d174d]">~{scoreSummary.bestListening}</div>
+                <div className="text-[11px] text-[#831843]">Mục tiêu: {targetBreakdown.listening.targetScore}đ</div>
+              </div>
+              <div className="rounded-xl border border-[#2EAD7B]/60 bg-[#2EAD7B]/12 p-3.5">
+                <div className="text-xs font-medium text-[#14532d]">Reading cao nhất</div>
+                <div className="mt-1 text-2xl font-extrabold text-[#197a54]">~{scoreSummary.bestReading}</div>
+                <div className="text-[11px] text-[#14532d]">Mục tiêu: {targetBreakdown.reading.targetScore}đ</div>
+              </div>
+            </div>
+
+            {/* Chart (Solid fills, zero gradients) */}
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <span className="text-xs font-semibold text-slate-700">
+                  Biểu đồ biến động điểm qua từng lần luyện Full Test
+                </span>
+                <div className="flex flex-wrap items-center gap-3 text-xs font-semibold tabular-nums">
+                  <span className="text-[#5b21b6]">— Tổng điểm</span>
+                  <span className="text-[#9d174d]">— Listening</span>
+                  <span className="text-[#2EAD7B]">— Reading</span>
+                  <span className="rounded bg-[#FEF08A] px-1.5 py-0.5 text-[#713f12]">- - Mục tiêu ({numericTarget}đ)</span>
+                </div>
+              </div>
+              <div className="h-64 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <ComposedChart
+                    data={scoredTestsChronological}
+                    margin={{ top: 12, right: 16, left: -12, bottom: 0 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                    <XAxis
+                      dataKey="indexLabel"
+                      tick={{ fill: '#475569', fontSize: 11 }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      domain={[0, 990]}
+                      ticks={[0, 250, 500, 750, 990]}
+                      tick={{ fill: '#64748b', fontSize: 11 }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <Tooltip
+                      content={({ active, payload }) => {
+                        if (!active || !payload || payload.length === 0) return null;
+                        const row = payload[0]?.payload as (typeof scoredTestsChronological)[number] | undefined;
+                        if (!row) return null;
+                        return (
+                          <div className="rounded-xl border border-[#BCA4FF] bg-white px-3.5 py-2.5 shadow-md text-xs space-y-1 tabular-nums">
+                            <div className="font-bold text-slate-900">{row.testLabel}</div>
+                            <div className="text-slate-500">{formatViFullDate(row.date)}</div>
+                            <div className="pt-1 border-t border-slate-100 font-bold text-[#5b21b6]">
+                              Tổng ước tính: ~{row.totalEst}đ ({row.totalMin}–{row.totalMax})
+                            </div>
+                            <div className="text-[#9d174d]">
+                              Listening: {row.listeningCorrect}/100 câu → ~{row.listeningEst}đ ({row.listeningMin}–{row.listeningMax})
+                            </div>
+                            <div className="text-[#197a54]">
+                              Reading: {row.readingCorrect}/100 câu → ~{row.readingEst}đ ({row.readingMin}–{row.readingMax})
+                            </div>
+                          </div>
+                        );
+                      }}
+                    />
+                    <ReferenceLine
+                      y={numericTarget}
+                      stroke="#eab308"
+                      strokeDasharray="6 4"
+                      strokeWidth={2}
+                      label={{
+                        value: `Mục tiêu ${numericTarget}`,
+                        position: 'insideTopRight',
+                        fill: '#854d0e',
+                        fontSize: 11,
+                        fontWeight: 700,
+                      }}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="totalEst"
+                      name="Tổng ước tính"
+                      stroke="#7c3aed"
+                      strokeWidth={2.75}
+                      fill="#BCA4FF"
+                      fillOpacity={0.22}
+                      dot={{ r: 4, fill: '#BCA4FF', strokeWidth: 2, stroke: '#5b21b6' }}
+                      activeDot={{ r: 6, fill: '#7c3aed' }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="listeningEst"
+                      name="Listening"
+                      stroke="#F4A7D2"
+                      strokeWidth={2.75}
+                      dot={{ r: 3.5, fill: '#F4A7D2', stroke: '#9d174d', strokeWidth: 1.5 }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="readingEst"
+                      name="Reading"
+                      stroke="#2EAD7B"
+                      strokeWidth={2.5}
+                      dot={{ r: 3.5, fill: '#2EAD7B' }}
+                    />
+                  </ComposedChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            {/* Score History Table */}
+            <div className="w-full overflow-x-auto md:overflow-x-visible">
+              <table className="w-full table-fixed text-left border-collapse text-xs sm:text-[13px]">
+                <thead>
+                  <tr className="border-b border-slate-200 text-[11px] font-semibold text-slate-500">
+                    <th className="w-[10%] py-2 pr-2">Ngày</th>
+                    <th className="w-[22%] py-2 px-2">Bộ đề</th>
+                    <th className="w-[16%] py-2 px-2 text-[#9d174d]">Listening</th>
+                    <th className="w-[16%] py-2 px-2 text-[#197a54]">Reading</th>
+                    <th className="w-[17%] py-2 px-2 text-[#4c1d95]">Tổng ước tính</th>
+                    <th className="w-[12%] py-2 px-2">So mục tiêu</th>
+                    <th className="w-[7%] py-2 pl-1 text-right">Xóa</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200/70 tabular-nums">
+                  {scoredTestsNewest.map((row) => {
+                    const diff = row.totalEst - numericTarget;
+                    return (
+                      <tr key={row.id} className="hover:bg-[#BCA4FF]/10 transition-colors">
+                        <td className="py-2.5 pr-2 text-slate-600">
+                          {formatViShortDate(row.date)}
+                        </td>
+                        <td className="py-2.5 px-2 break-words">
+                          <div className="font-semibold text-slate-900">{row.testLabel}</div>
+                          {row.notes && <div className="text-[11px] text-slate-500">{row.notes}</div>}
+                        </td>
+                        <td className="py-2.5 px-2 break-words">
+                          <div className="font-semibold text-[#9d174d]">~{row.listeningEst}đ</div>
+                          <div className="text-[11px] text-slate-500">({row.listeningCorrect}/100)</div>
+                        </td>
+                        <td className="py-2.5 px-2 break-words">
+                          <div className="font-semibold text-[#197a54]">~{row.readingEst}đ</div>
+                          <div className="text-[11px] text-slate-500">({row.readingCorrect}/100)</div>
+                        </td>
+                        <td className="py-2.5 px-2 break-words">
+                          <div className="font-bold text-[#4c1d95]">~{row.totalEst}đ</div>
+                          <div className="text-[11px] text-slate-500">
+                            ({row.totalMin}–{row.totalMax})
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-2 font-semibold">
+                          <span
+                            className={`inline-block rounded-md px-2 py-0.5 text-xs ${
+                              diff >= 0
+                                ? 'bg-[#2EAD7B]/15 text-[#14532d]'
+                                : 'bg-[#FEF08A] text-[#713f12]'
+                            }`}
+                          >
+                            {diff >= 0 ? `+${diff}đ` : `${diff}đ`}
+                          </span>
+                        </td>
+                        <td className="py-2.5 pl-1 text-right">
+                          <button
+                            type="button"
+                            onClick={() => onDeleteFullTestScore(row.id)}
+                            aria-label={`Xóa kết quả ${row.testLabel}`}
+                            className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition-colors"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Main Charts Row */}

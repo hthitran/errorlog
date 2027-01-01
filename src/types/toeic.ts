@@ -95,6 +95,9 @@ export interface VocabItem {
   example: string;
   clozeTarget?: string;
   mnemonic: string;
+  etymology?: string;
+  etymologyVi?: string;
+  etymologySource?: 'local' | 'wiktionary' | 'rules';
   source: ToeicPart;
   unit?: string;
   srs: SrsState;
