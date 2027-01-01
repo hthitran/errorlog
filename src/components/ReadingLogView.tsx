@@ -127,76 +127,79 @@ export const ReadingLogView: React.FC<ReadingLogViewProps> = ({
           </div>
         </div>
 
-        <div className="mt-4 pt-4 border-t border-slate-200/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
-          <div className="relative lg:col-span-2">
-            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm câu hỏi, ngữ pháp, từ vựng, bộ đề..."
-              className="w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#196eef] focus:outline-none"
-            />
+        <div className="mt-4 pt-4 border-t border-slate-200/80 space-y-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+            <div className="relative sm:col-span-6">
+              <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Tìm câu hỏi, ngữ pháp, từ vựng, bộ đề..."
+                className="w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#196eef] focus:outline-none"
+              />
+            </div>
+
+            <select
+              value={partFilter}
+              onChange={(e) => setPartFilter(e.target.value)}
+              aria-label="Lọc theo Part"
+              className="sm:col-span-3 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-[#196eef] focus:outline-none"
+            >
+              <option value="ALL">Tất cả Part (5–7)</option>
+              {READING_PARTS.map((p) => (
+                <option key={p} value={p}>{p}</option>
+              ))}
+            </select>
+
+            <select
+              value={groupFilter}
+              onChange={(e) => {
+                setGroupFilter(e.target.value);
+                setCategoryFilter('ALL');
+              }}
+              aria-label="Lọc theo nhóm lớn"
+              className="sm:col-span-3 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-[#196eef] focus:outline-none"
+            >
+              <option value="ALL">4 nhóm lỗi lớn</option>
+              {READING_ERROR_GROUPS.map((g) => (
+                <option key={g} value={g}>{g}</option>
+              ))}
+            </select>
           </div>
 
-          <select
-            value={partFilter}
-            onChange={(e) => setPartFilter(e.target.value)}
-            aria-label="Lọc theo Part"
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-[#196eef] focus:outline-none"
-          >
-            <option value="ALL">Tất cả Part (5–7)</option>
-            {READING_PARTS.map((p) => (
-              <option key={p} value={p}>{p}</option>
-            ))}
-          </select>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <select
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value)}
+              aria-label="Lọc theo lỗi cụ thể"
+              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-[#196eef] focus:outline-none"
+            >
+              <option value="ALL">Tất cả lỗi cụ thể</option>
+              {availableCategories.map((c) => (
+                <option key={c.name} value={c.name}>{c.name}</option>
+              ))}
+            </select>
 
-          <select
-            value={groupFilter}
-            onChange={(e) => {
-              setGroupFilter(e.target.value);
-              setCategoryFilter('ALL');
-            }}
-            aria-label="Lọc theo nhóm lớn"
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-[#196eef] focus:outline-none"
-          >
-            <option value="ALL">4 nhóm lỗi lớn</option>
-            {READING_ERROR_GROUPS.map((g) => (
-              <option key={g} value={g}>{g}</option>
-            ))}
-          </select>
-
-          <select
-            value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-            aria-label="Lọc theo lỗi cụ thể"
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-[#196eef] focus:outline-none"
-          >
-            <option value="ALL">Lỗi cụ thể</option>
-            {availableCategories.map((c) => (
-              <option key={c.name} value={c.name}>{c.name}</option>
-            ))}
-          </select>
-
-          <div className="grid grid-cols-2 gap-2">
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
               aria-label="Lọc theo trạng thái"
-              className="rounded-xl border border-slate-200 bg-white px-2 py-2 text-sm text-slate-700 focus:border-[#196eef] focus:outline-none"
+              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-[#196eef] focus:outline-none"
             >
-              <option value="ALL">Trạng thái</option>
+              <option value="ALL">Tất cả trạng thái</option>
               {(Object.keys(STATUS_META) as ReviewStatus[]).map((s) => (
                 <option key={s} value={s}>{STATUS_META[s].label}</option>
               ))}
             </select>
+
             <select
               value={severityFilter}
               onChange={(e) => setSeverityFilter(e.target.value)}
               aria-label="Lọc theo mức độ"
-              className="rounded-xl border border-slate-200 bg-white px-2 py-2 text-sm text-slate-700 focus:border-[#196eef] focus:outline-none"
+              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-[#196eef] focus:outline-none"
             >
-              <option value="ALL">Mức độ</option>
+              <option value="ALL">Tất cả mức độ</option>
               {(Object.keys(SEVERITY_META) as ErrorSeverity[]).map((s) => (
                 <option key={s} value={s}>{SEVERITY_META[s].label}</option>
               ))}
@@ -227,18 +230,18 @@ export const ReadingLogView: React.FC<ReadingLogViewProps> = ({
         </section>
       ) : viewMode === 'table' ? (
         <section className="glass-panel rounded-2xl overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-sm">
+          <div className="w-full overflow-x-auto md:overflow-x-visible">
+            <table className="w-full table-fixed text-left border-collapse text-[13px]">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-semibold text-slate-500">
-                  <th className="py-3 pl-5 pr-3 whitespace-nowrap">Mã / Ngày</th>
-                  <th className="py-3 px-3 whitespace-nowrap">Nguồn · Part · Câu</th>
-                  <th className="py-3 px-3 whitespace-nowrap">Dạng câu hỏi</th>
-                  <th className="py-3 px-3 min-w-[260px]">Câu hỏi &amp; Giải thích</th>
-                  <th className="py-3 px-3 whitespace-nowrap text-center">Chọn / Đúng</th>
-                  <th className="py-3 px-3 whitespace-nowrap">Nhóm lỗi</th>
-                  <th className="py-3 px-3 whitespace-nowrap">Trạng thái</th>
-                  <th className="py-3 pl-3 pr-5 text-right whitespace-nowrap">Thao tác</th>
+                <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold text-slate-500">
+                  <th className="w-[8%] py-2.5 pl-3.5 pr-1.5">Mã</th>
+                  <th className="w-[14%] py-2.5 px-2">Part · Nguồn</th>
+                  <th className="w-[10%] py-2.5 px-1.5">Dạng</th>
+                  <th className="w-[28%] py-2.5 px-2">Câu hỏi &amp; Giải thích</th>
+                  <th className="w-[8%] py-2.5 px-1 text-center">Chọn</th>
+                  <th className="w-[14%] py-2.5 px-2">Nhóm lỗi</th>
+                  <th className="w-[11%] py-2.5 px-1.5">Trạng thái</th>
+                  <th className="w-[7%] py-2.5 pl-1 pr-3 text-right">Sửa</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200/70">
@@ -251,55 +254,55 @@ export const ReadingLogView: React.FC<ReadingLogViewProps> = ({
                       onClick={() => setSelected(err)}
                       className="cursor-pointer hover:bg-[#eef6ff]/55 transition-colors align-top"
                     >
-                      <td className="py-3 pl-5 pr-3 whitespace-nowrap tabular-nums">
+                      <td className="py-2.5 pl-3.5 pr-1.5 tabular-nums">
                         <div className="font-semibold text-[#1155c7]">{err.id}</div>
-                        <div className="text-xs text-slate-500">{formatShortDate(err.date)}</div>
+                        <div className="text-[11px] text-slate-500">{formatShortDate(err.date)}</div>
                       </td>
-                      <td className="py-3 px-3 whitespace-nowrap">
+                      <td className="py-2.5 px-2 break-words">
                         <div className="font-medium text-slate-800">{err.part} · Câu {err.questionNo}</div>
-                        <div className="text-xs text-slate-500">{err.source}</div>
+                        <div className="text-[11px] text-slate-500 leading-snug">{err.source}</div>
                       </td>
-                      <td className="py-3 px-3 whitespace-nowrap text-slate-700">{err.questionType}</td>
-                      <td className="py-3 px-3 max-w-md">
+                      <td className="py-2.5 px-1.5 text-slate-700 leading-snug break-words">{err.questionType}</td>
+                      <td className="py-2.5 px-2 break-words">
                         <div className="font-medium text-slate-900 line-clamp-1">{err.question}</div>
-                        <div className="text-xs text-slate-600 line-clamp-2 mt-0.5">{err.explanation}</div>
+                        <div className="text-xs text-slate-600 line-clamp-2 mt-0.5 leading-snug">{err.explanation}</div>
                       </td>
-                      <td className="py-3 px-3 text-center whitespace-nowrap tabular-nums">
+                      <td className="py-2.5 px-1 text-center tabular-nums whitespace-nowrap">
                         <span className="font-semibold text-rose-600">{err.myAnswer}</span>
-                        <span className="mx-1 text-slate-400">→</span>
+                        <span className="mx-0.5 text-slate-400">→</span>
                         <span className="font-semibold text-emerald-700">{err.correctAnswer}</span>
                       </td>
-                      <td className="py-3 px-3 whitespace-nowrap">
-                        <div className="font-medium text-slate-800">{err.errorCategory}</div>
-                        <div className={`text-xs ${sev.textClass}`}>
+                      <td className="py-2.5 px-2 break-words">
+                        <div className="font-medium text-slate-800 leading-snug">{err.errorCategory}</div>
+                        <div className={`text-[11px] mt-0.5 ${sev.textClass}`}>
                           {sev.symbol} {sev.label}
                         </div>
                       </td>
-                      <td className="py-3 px-3 whitespace-nowrap">
-                        <span className={`text-xs font-medium ${st.textClass}`}>
+                      <td className="py-2.5 px-1.5 break-words">
+                        <span className={`text-[11px] font-semibold leading-snug ${st.textClass}`}>
                           {st.symbol} {st.label}
                         </span>
                       </td>
                       <td
-                        className="py-3 pl-3 pr-5 text-right whitespace-nowrap"
+                        className="py-2.5 pl-1 pr-2.5 text-right whitespace-nowrap"
                         onClick={(e) => e.stopPropagation()}
                       >
-                        <div className="inline-flex items-center gap-1">
+                        <div className="inline-flex items-center gap-0.5">
                           <button
                             type="button"
                             onClick={() => onEdit(err)}
                             aria-label="Chỉnh sửa"
-                            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+                            className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors"
                           >
-                            <Edit3 className="h-4 w-4" />
+                            <Edit3 className="h-3.5 w-3.5" />
                           </button>
                           <button
                             type="button"
                             onClick={() => onDelete(err.id)}
                             aria-label="Xóa"
-                            className="rounded-lg p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition-colors"
+                            className="rounded-lg p-1 text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition-colors"
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         </div>
                       </td>

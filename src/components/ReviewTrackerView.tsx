@@ -300,19 +300,19 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
             )}
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-sm">
+          <div className="w-full overflow-x-auto md:overflow-x-visible">
+            <table className="w-full table-fixed text-left border-collapse text-[13px]">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-semibold text-slate-500">
-                  <th className="py-3 pl-5 pr-3 whitespace-nowrap">Mã lỗi</th>
-                  <th className="py-3 px-3 min-w-[240px]">Lỗi ban đầu</th>
-                  <th className="py-3 px-2 text-center whitespace-nowrap">Ngày 1</th>
-                  <th className="py-3 px-2 text-center whitespace-nowrap">Ngày 3</th>
-                  <th className="py-3 px-2 text-center whitespace-nowrap">Ngày 7</th>
-                  <th className="py-3 px-2 text-center whitespace-nowrap">Ngày 14</th>
-                  <th className="py-3 px-3 whitespace-nowrap">Trạng thái / Hạn</th>
-                  <th className="py-3 px-3 min-w-[180px]">Ghi chú</th>
-                  <th className="py-3 pl-3 pr-5 text-right whitespace-nowrap">Ôn nhanh</th>
+                <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold text-slate-500">
+                  <th className="w-[9%] py-2.5 pl-3.5 pr-1.5">Mã</th>
+                  <th className="w-[27%] py-2.5 px-2">Lỗi ban đầu</th>
+                  <th className="w-[6%] py-2.5 px-1 text-center" title="Ngày 1 · Ôn lần 1">D1</th>
+                  <th className="w-[6%] py-2.5 px-1 text-center" title="Ngày 3 · Ôn lần 2">D3</th>
+                  <th className="w-[6%] py-2.5 px-1 text-center" title="Ngày 7 · Ôn lần 3">D7</th>
+                  <th className="w-[6%] py-2.5 px-1 text-center" title="Ngày 14 · Chốt lần 4">D14</th>
+                  <th className="w-[14%] py-2.5 px-2">Trạng thái</th>
+                  <th className="w-[16%] py-2.5 px-2">Ghi chú</th>
+                  <th className="w-[10%] py-2.5 pl-1 pr-3 text-right">Ôn nhanh</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200/70">
@@ -325,13 +325,13 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
                       onClick={() => startRetest(item.errorId)}
                       className="cursor-pointer hover:bg-[#eef6ff]/60 transition-colors align-middle"
                     >
-                      <td className="py-3 pl-5 pr-3 whitespace-nowrap tabular-nums">
+                      <td className="py-2.5 pl-3.5 pr-1.5 tabular-nums">
                         <div className="font-semibold text-[#1155c7]">{item.errorId}</div>
-                        <div className="text-xs text-slate-500">{err.part}</div>
+                        <div className="text-[11px] text-slate-500">{err.part}</div>
                       </td>
-                      <td className="py-3 px-3 max-w-sm">
+                      <td className="py-2.5 px-2 break-words">
                         <div className="font-medium text-slate-900 line-clamp-1">{err.prompt}</div>
-                        <div className="text-xs text-slate-500 mt-0.5">
+                        <div className="text-[11px] text-slate-500 mt-0.5 line-clamp-1">
                           {err.category} · {err.source} (Câu {err.questionNo})
                         </div>
                       </td>
@@ -341,14 +341,14 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
                         return (
                           <td
                             key={stage}
-                            className="py-3 px-2 text-center"
+                            className="py-2.5 px-1 text-center"
                             onClick={(e) => e.stopPropagation()}
                           >
                             <button
                               type="button"
                               onClick={() => cycleStage(item.errorId, stage, val)}
                               title="Bấm để chuyển: Chưa ôn → Đúng → Sai lại"
-                              className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border text-xs font-bold transition-colors ${
+                              className={`inline-flex h-7 w-7 items-center justify-center rounded-lg border text-xs font-bold transition-colors ${
                                 val === 'pass'
                                   ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
                                   : val === 'fail'
@@ -358,16 +358,16 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
                                   : 'border-slate-200 bg-white text-slate-300 hover:border-slate-300'
                               }`}
                             >
-                              {val === 'pass' ? <Check className="h-4 w-4" /> : val === 'fail' ? <X className="h-4 w-4" /> : '·'}
+                              {val === 'pass' ? <Check className="h-3.5 w-3.5" /> : val === 'fail' ? <X className="h-3.5 w-3.5" /> : '·'}
                             </button>
                           </td>
                         );
                       })}
-                      <td className="py-3 px-3 whitespace-nowrap">
-                        <div className={`text-xs font-semibold ${st.textClass}`}>
+                      <td className="py-2.5 px-2 break-words">
+                        <div className={`text-[11px] font-semibold leading-snug ${st.textClass}`}>
                           {st.symbol} {st.label}
                         </div>
-                        <div className={`text-xs tabular-nums ${isDue ? 'text-[#e86007] font-medium' : 'text-slate-500'}`}>
+                        <div className={`text-[11px] tabular-nums leading-snug ${isDue ? 'text-[#e86007] font-medium' : 'text-slate-500'}`}>
                           {nextDue
                             ? nextDue.overdueDays > 0
                               ? `Quá hạn ${nextDue.overdueDays} ngày`
@@ -377,23 +377,23 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
                             : 'Hoàn tất 4/4'}
                         </div>
                       </td>
-                      <td className="py-3 px-3" onClick={(e) => e.stopPropagation()}>
+                      <td className="py-2.5 px-2" onClick={(e) => e.stopPropagation()}>
                         <input
                           type="text"
                           value={item.notes}
                           onChange={(e) => onUpdateNotes(item.errorId, e.target.value)}
-                          placeholder="Thêm ghi chú..."
-                          className="w-full rounded-lg border border-transparent bg-transparent px-2 py-1 text-xs text-slate-700 hover:border-slate-200 focus:border-[#196eef] focus:bg-white focus:outline-none"
+                          placeholder="Ghi chú..."
+                          className="w-full rounded-lg border border-transparent bg-transparent px-1.5 py-1 text-xs text-slate-700 hover:border-slate-200 focus:border-[#196eef] focus:bg-white focus:outline-none"
                         />
                       </td>
                       <td
-                        className="py-3 pl-3 pr-5 text-right whitespace-nowrap"
+                        className="py-2.5 pl-1 pr-3 text-right whitespace-nowrap"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <button
                           type="button"
                           onClick={() => startRetest(item.errorId)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-[#196eef] hover:text-[#196eef] transition-colors"
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:border-[#196eef] hover:text-[#196eef] transition-colors"
                         >
                           <RotateCcw className="h-3 w-3" />
                           <span>Làm lại</span>

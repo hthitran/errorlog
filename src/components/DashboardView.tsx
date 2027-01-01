@@ -923,17 +923,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
 
             {/* Score History Table */}
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs sm:text-sm">
+            <div className="w-full overflow-x-auto md:overflow-x-visible">
+              <table className="w-full table-fixed text-left border-collapse text-xs sm:text-[13px]">
                 <thead>
-                  <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500">
-                    <th className="py-2 pr-3 whitespace-nowrap">Ngày</th>
-                    <th className="py-2 px-3 whitespace-nowrap">Bộ đề</th>
-                    <th className="py-2 px-3 whitespace-nowrap text-[#9d174d]">Listening</th>
-                    <th className="py-2 px-3 whitespace-nowrap text-[#197a54]">Reading</th>
-                    <th className="py-2 px-3 whitespace-nowrap text-[#4c1d95]">Tổng ước tính</th>
-                    <th className="py-2 px-3 whitespace-nowrap">So mục tiêu</th>
-                    <th className="py-2 pl-2 text-right whitespace-nowrap">Xóa</th>
+                  <tr className="border-b border-slate-200 text-[11px] font-semibold text-slate-500">
+                    <th className="w-[10%] py-2 pr-2">Ngày</th>
+                    <th className="w-[22%] py-2 px-2">Bộ đề</th>
+                    <th className="w-[16%] py-2 px-2 text-[#9d174d]">Listening</th>
+                    <th className="w-[16%] py-2 px-2 text-[#197a54]">Reading</th>
+                    <th className="w-[17%] py-2 px-2 text-[#4c1d95]">Tổng ước tính</th>
+                    <th className="w-[12%] py-2 px-2">So mục tiêu</th>
+                    <th className="w-[7%] py-2 pl-1 text-right">Xóa</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200/70 tabular-nums">
@@ -941,30 +941,30 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     const diff = row.totalEst - numericTarget;
                     return (
                       <tr key={row.id} className="hover:bg-[#BCA4FF]/10 transition-colors">
-                        <td className="py-2.5 pr-3 text-slate-600 whitespace-nowrap">
+                        <td className="py-2.5 pr-2 text-slate-600">
                           {formatViShortDate(row.date)}
                         </td>
-                        <td className="py-2.5 px-3">
+                        <td className="py-2.5 px-2 break-words">
                           <div className="font-semibold text-slate-900">{row.testLabel}</div>
                           {row.notes && <div className="text-[11px] text-slate-500">{row.notes}</div>}
                         </td>
-                        <td className="py-2.5 px-3 whitespace-nowrap">
-                          <span className="font-semibold text-[#9d174d]">~{row.listeningEst}đ</span>
-                          <span className="text-[11px] text-slate-500 ml-1">({row.listeningCorrect}/100)</span>
+                        <td className="py-2.5 px-2 break-words">
+                          <div className="font-semibold text-[#9d174d]">~{row.listeningEst}đ</div>
+                          <div className="text-[11px] text-slate-500">({row.listeningCorrect}/100)</div>
                         </td>
-                        <td className="py-2.5 px-3 whitespace-nowrap">
-                          <span className="font-semibold text-[#197a54]">~{row.readingEst}đ</span>
-                          <span className="text-[11px] text-slate-500 ml-1">({row.readingCorrect}/100)</span>
+                        <td className="py-2.5 px-2 break-words">
+                          <div className="font-semibold text-[#197a54]">~{row.readingEst}đ</div>
+                          <div className="text-[11px] text-slate-500">({row.readingCorrect}/100)</div>
                         </td>
-                        <td className="py-2.5 px-3 whitespace-nowrap">
-                          <span className="font-bold text-[#4c1d95]">~{row.totalEst}đ</span>
-                          <span className="text-[11px] text-slate-500 ml-1">
+                        <td className="py-2.5 px-2 break-words">
+                          <div className="font-bold text-[#4c1d95]">~{row.totalEst}đ</div>
+                          <div className="text-[11px] text-slate-500">
                             ({row.totalMin}–{row.totalMax})
-                          </span>
+                          </div>
                         </td>
-                        <td className="py-2.5 px-3 whitespace-nowrap font-semibold">
+                        <td className="py-2.5 px-2 font-semibold">
                           <span
-                            className={`rounded-md px-2 py-0.5 text-xs ${
+                            className={`inline-block rounded-md px-2 py-0.5 text-xs ${
                               diff >= 0
                                 ? 'bg-[#2EAD7B]/15 text-[#14532d]'
                                 : 'bg-[#FEF08A] text-[#713f12]'
@@ -973,12 +973,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                             {diff >= 0 ? `+${diff}đ` : `${diff}đ`}
                           </span>
                         </td>
-                        <td className="py-2.5 pl-2 text-right">
+                        <td className="py-2.5 pl-1 text-right">
                           <button
                             type="button"
                             onClick={() => onDeleteFullTestScore(row.id)}
                             aria-label={`Xóa kết quả ${row.testLabel}`}
-                            className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition-colors"
+                            className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition-colors"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -1653,23 +1653,23 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <p className="text-xs text-slate-500 mt-0.5 mb-4">
             Nhìn nhanh nhóm lỗi nào đang tập trung nhiều nhất ở từng phần
           </p>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-sm">
+          <div className="w-full overflow-x-auto md:overflow-x-visible">
+            <table className="w-full table-fixed text-left border-collapse text-xs sm:text-[13px]">
               <thead>
-                <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500">
-                  <th className="py-2.5 pr-4 whitespace-nowrap">Part</th>
+                <tr className="border-b border-slate-200 text-[11px] font-semibold text-slate-500">
+                  <th className="w-[14%] py-2 pr-2">Part</th>
                   {analytics.pivotColumns.map((col) => (
-                    <th key={col} className="py-2.5 px-3 text-center whitespace-nowrap">
+                    <th key={col} className="py-2 px-1.5 text-center leading-snug break-words">
                       {col}
                     </th>
                   ))}
-                  <th className="py-2.5 pl-3 text-right whitespace-nowrap">Tổng</th>
+                  <th className="w-[9%] py-2 pl-2 text-right">Tổng</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200/70 tabular-nums">
                 {analytics.pivotRows.map((row) => (
                   <tr key={row.part} className="hover:bg-[#eef6ff]/40 transition-colors">
-                    <td className="py-2.5 pr-4 font-medium text-slate-800 whitespace-nowrap">{row.part}</td>
+                    <td className="py-2.5 pr-2 font-medium text-slate-800">{row.part}</td>
                     {analytics.pivotColumns.map((col) => {
                       const val = row.counts[col] || 0;
                       const heat =
@@ -1679,14 +1679,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           ? 'bg-[#196eef]/12 text-[#1155c7] font-medium'
                           : 'text-slate-300';
                       return (
-                        <td key={col} className="py-2 px-3 text-center">
+                        <td key={col} className="py-2 px-1 text-center">
                           <span className={`inline-block min-w-7 rounded-md px-2 py-0.5 text-xs ${heat}`}>
                             {val === 0 ? '—' : val}
                           </span>
                         </td>
                       );
                     })}
-                    <td className="py-2.5 pl-3 text-right font-semibold text-slate-900">{row.total}</td>
+                    <td className="py-2.5 pl-2 text-right font-semibold text-slate-900">{row.total}</td>
                   </tr>
                 ))}
               </tbody>
