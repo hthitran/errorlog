@@ -39,6 +39,7 @@ import { speakEnglish } from '../utils/speech';
 import { lookupFreeCambridgeUsIpa } from '../utils/freeIpa';
 import { lookupFreeRootMnemonic } from '../utils/freeMnemonic';
 import {
+  breakdownDepthScore,
   getEtymonlineUrl,
   getWiktionaryUrl,
   isShallowEtymology,
@@ -597,12 +598,15 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
             next.etymologySource = 'wiktionary';
           }
           // Fill/upgrade mnemonic from deep Wiktionary root breakdown if no local curated entry exists
-          // or if the existing mnemonic is a shallow surface split (e.g. COMPOST + -ABLE)
+          // and never overwrite a deeper multi-morpheme split with a shallower Wiktionary surface split
           const wasShallow = isShallowEtymology(prev.etymology, prev.mnemonic);
-          const deepIsBetter =
-            Boolean(result.breakdown) && !isShallowEtymology(result.etymology, result.breakdown);
+          const wiktScore = breakdownDepthScore(result.breakdown);
+          const curScore = breakdownDepthScore(prev.mnemonic);
+          const deepIsBetter = Boolean(result.breakdown) && (!isShallowEtymology(result.etymology, result.breakdown) || wiktScore > curScore);
+          const isDeeperOrEqual = wiktScore >= curScore || wasShallow;
           const shouldFillMnemonic =
             result.breakdown &&
+            isDeeperOrEqual &&
             ((!mnemonicManuallyEditedRef.current &&
               (wasShallow && deepIsBetter
                 ? true

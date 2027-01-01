@@ -126,6 +126,21 @@ export function isShallowEtymology(etymology?: string, mnemonic?: string): boole
   return false;
 }
 
+/**
+ * Rough score for comparing how deeply decomposed a mnemonic/breakdown string is.
+ * Prevents shallow Wiktionary splits (e.g. "AMBIENT + -ENCE") from overwriting deeper splits.
+ */
+export function breakdownDepthScore(breakdown?: string): number {
+  const s = (breakdown || '').trim();
+  if (!s) return 0;
+  const lhs = s.split('→')[0].trim();
+  const parts = lhs.split('+').map((p) => p.trim()).filter(Boolean);
+  let score = parts.length;
+  if (s.includes('[qua ')) score += 2;
+  if (parts.some((p) => /\([^)]+\)/.test(p))) score += 1;
+  return score;
+}
+
 const ETY_LANG_VI: [RegExp, string][] = [
   [/\bProto-Indo-European\b/gi, 'tiếng Ấn-Âu nguyên thủy'],
   [/\bProto-West Germanic\b/gi, 'tiếng Tây Đức nguyên thủy'],
@@ -414,8 +429,8 @@ function renderSingleTemplate(nameRaw: string, argsRaw: string[]): ParsedEtyTemp
     return empty;
   }
 
-  // Modern Wiktionary {{ety|en|:af|un-<id:negative>|precedent|-ed|text=+}}
-  if (name === 'ety') {
+  // Modern Wiktionary {{ety|en|:af|un-<id:negative>|precedent|-ed|text=+}} & {{etymon|en|:bor|la:accommodātus|tree=1}}
+  if (name === 'ety' || name === 'etymon') {
     const rawParts = positional.slice(1); // skip target lang ("en")
     const op = rawParts[0]?.startsWith(':') ? rawParts[0].slice(1).toLowerCase() : '';
     const terms = (op ? rawParts.slice(1) : rawParts)
@@ -649,6 +664,7 @@ interface ParsedEtySection {
   etymology: string;
   breakdown: string;
   affixParts: { term: string; gloss: string }[];
+  inlineRootParts: { term: string; gloss: string }[];
   baseWordCandidates: string[];
   foreignLemmas: ForeignLemmaCandidate[];
   headGloss: string;
@@ -666,6 +682,7 @@ function parseWikitextEtymology(rawSection: string, meaning: string): ParsedEtyS
 
   const collectedAffixParts: { term: string; gloss: string }[] = [];
   const collectedOtherParts: { term: string; gloss: string }[] = [];
+  const inlineRootParts: { term: string; gloss: string }[] = [];
   const foreignLemmas: ForeignLemmaCandidate[] = [];
   let headGloss = '';
   let hasDeepOrigin = false;
@@ -678,7 +695,6 @@ function parseWikitextEtymology(rawSection: string, meaning: string): ParsedEtyS
     if (!cleaned || cleaned.startsWith('*') || cleaned.startsWith('-')) return;
     const ascii = stripMacrons(cleaned).toLowerCase();
     if (!ascii || ascii.length < 3) return;
-    // Focus Hop 3 on Latin & Ancient Greek roots (richest morphological etymology)
     if (lang === 'la' || lang.startsWith('la-') || lang === 'grc') {
       const normalizedLang = lang.startsWith('la') ? 'la' : 'grc';
       if (!foreignLemmas.some((x) => x.ascii === ascii && x.lang === normalizedLang)) {
@@ -686,6 +702,28 @@ function parseWikitextEtymology(rawSection: string, meaning: string): ParsedEtyS
       }
     }
   };
+
+  // Detect explicit inline root sums like "{{m|la|com-|...}} (ultimately from ...) + {{m|la|pleō}}"
+  const inlineSumMatches = rawSection.match(
+    /\{\{(?:m|m\+|mention|der|derived|bor|borrowed|inh|inherited)\s*\|\s*(?:[a-z-]+\|)?(?:la|grc)[a-z-]*\|[^{}]+\}\}(?:(?:\s*\([^()]*?(?:\{\{[^{}]+\}\}[^()]*?)*\))?\s*\+\s*\{\{(?:m|m\+|mention|der|derived)\s*\|\s*(?:[a-z-]+\|)?(?:la|grc)[a-z-]*\|[^{}]+\}\}){1,3}/gi
+  );
+  if (inlineSumMatches && inlineSumMatches.length > 0) {
+    const bestSum = inlineSumMatches[inlineSumMatches.length - 1];
+    const tmplPieces = bestSum.match(/\{\{[^{}]+\}\}/g) || [];
+    for (const tp of tmplPieces) {
+      const inner = tp.slice(2, -2);
+      const parts = splitTemplateArgs(inner);
+      const tmplName = (parts[0] || '').trim().toLowerCase();
+      const parsed = renderSingleTemplate(tmplName, parts.slice(1));
+      if (parsed.parts[0]?.term) {
+        const cleanTerm = parsed.parts[0].term;
+        // Skip unrelated parenthetical PIE annotations when they aren't direct Latin/Greek constituents
+        if (!cleanTerm.startsWith('*')) {
+          inlineRootParts.push(parsed.parts[0]);
+        }
+      }
+    }
+  }
 
   // Iteratively replace innermost {{...}} templates from inside out
   for (let pass = 0; pass < 6; pass++) {
@@ -696,10 +734,19 @@ function parseWikitextEtymology(rawSection: string, meaning: string): ParsedEtyS
       const tmplName = (parts[0] || '').trim().toLowerCase();
       const parsed = renderSingleTemplate(tmplName, parts.slice(1));
 
+      if ((tmplName === 'ety' || tmplName === 'etymon') && parsed.parts.length > 0) {
+        for (const p of parsed.parts) {
+          const langTerm = p.term.match(/^([a-z]{2,3}(?:-[a-z]{2,4})?):(.+)$/i);
+          if (langTerm) {
+            pushForeignLemma(langTerm[2], langTerm[1], true);
+          }
+        }
+      }
+
       if (
         parsed.parts.length >= 2 &&
         collectedAffixParts.length === 0 &&
-        ['ety', 'af', 'affix', 'pre', 'prefix', 'suf', 'suffix', 'conf', 'confix', 'com', 'comp', 'compound', 'blend', 'univerbation'].includes(tmplName)
+        ['ety', 'etymon', 'af', 'affix', 'pre', 'prefix', 'suf', 'suffix', 'conf', 'confix', 'com', 'comp', 'compound', 'blend', 'univerbation', 'surf', 'surface analysis'].includes(tmplName)
       ) {
         collectedAffixParts.push(...parsed.parts);
       } else if (
@@ -781,10 +828,8 @@ function parseWikitextEtymology(rawSection: string, meaning: string): ParsedEtyS
       baseWordCandidates.push(clean);
     }
   }
-  // Prefer longer base words first (more likely to be the content stem)
   baseWordCandidates.sort((a, b) => b.length - a.length);
 
-  // Rank foreign lemmas: Latin/Greek verbs & explicit mentions (`componere`, `praecedo`) first
   foreignLemmas.sort((a, b) => {
     const score = (x: ForeignLemmaCandidate) => {
       let s = 0;
@@ -800,7 +845,9 @@ function parseWikitextEtymology(rawSection: string, meaning: string): ParsedEtyS
   // Build Vietnamese-enriched morpheme breakdown formula for this hop
   let breakdown = '';
   const sourceParts =
-    collectedAffixParts.length >= 2
+    inlineRootParts.length >= 2
+      ? inlineRootParts
+      : collectedAffixParts.length >= 2
       ? collectedAffixParts
       : collectedOtherParts.length >= 2
       ? collectedOtherParts.slice(0, 4)
@@ -828,6 +875,7 @@ function parseWikitextEtymology(rawSection: string, meaning: string): ParsedEtyS
     etymology: text,
     breakdown,
     affixParts: collectedAffixParts,
+    inlineRootParts: inlineRootParts.length >= 2 ? inlineRootParts : collectedOtherParts.length >= 2 ? collectedOtherParts.slice(0, 4) : [],
     baseWordCandidates,
     foreignLemmas,
     headGloss,
@@ -849,31 +897,52 @@ async function fetchPageWikitext(
   const url = `https://en.wiktionary.org/w/api.php?action=parse&page=${encodeURIComponent(
     key
   )}&prop=wikitext&format=json&origin=*`;
-  const res = await fetch(url, { signal });
-  if (!res.ok) {
-    return { title: key, wikitext: '', transientError: true };
-  }
 
-  let data: {
-    error?: { code?: string };
-    parse?: { title?: string; wikitext?: { '*'?: string } };
-  };
-  try {
-    data = (await res.json()) as typeof data;
-  } catch {
-    return { title: key, wikitext: '', transientError: true };
-  }
-
-  const wikitext = data?.parse?.wikitext?.['*'];
-  if (!wikitext) {
-    if (data?.error?.code === 'missingtitle') {
-      wikitextCache.set(key, null);
-      return null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const res = await fetch(url, { signal });
+    if (res.status === 429 && attempt === 0) {
+      await new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(resolve, 900);
+        if (signal) {
+          signal.addEventListener(
+            'abort',
+            () => {
+              clearTimeout(timer);
+              reject(new DOMException('Aborted', 'AbortError'));
+            },
+            { once: true }
+          );
+        }
+      });
+      continue;
     }
-    return { title: key, wikitext: '', transientError: true };
+    if (!res.ok) {
+      return { title: key, wikitext: '', transientError: true };
+    }
+
+    let data: {
+      error?: { code?: string };
+      parse?: { title?: string; wikitext?: { '*'?: string } };
+    };
+    try {
+      data = (await res.json()) as typeof data;
+    } catch {
+      return { title: key, wikitext: '', transientError: true };
+    }
+
+    const wikitext = data?.parse?.wikitext?.['*'];
+    if (!wikitext) {
+      if (data?.error?.code === 'missingtitle') {
+        wikitextCache.set(key, null);
+        return null;
+      }
+      return { title: key, wikitext: '', transientError: true };
+    }
+    wikitextCache.set(key, wikitext);
+    return { title: data?.parse?.title || key, wikitext };
   }
-  wikitextCache.set(key, wikitext);
-  return { title: data?.parse?.title || key, wikitext };
+
+  return { title: key, wikitext: '', transientError: true };
 }
 
 interface ForeignRootTrace {
@@ -911,15 +980,16 @@ async function fetchForeignRootEtymology(
     const etyBlock = extractEtymologyBlock(sectionLines);
     if (etyBlock) {
       const parsed = parseWikitextEtymology(etyBlock, '');
-      if (parsed && (parsed.affixParts.length >= 2 || parsed.etymology)) {
-        const formattedParts = parsed.affixParts
+      if (parsed && (parsed.affixParts.length >= 2 || parsed.inlineRootParts.length >= 2 || parsed.etymology)) {
+        const partsForFormat = parsed.affixParts.length >= 2 ? parsed.affixParts : parsed.inlineRootParts;
+        const formattedParts = partsForFormat
           .map((p) => formatMorphemePiece(p.term, p.gloss))
           .filter(Boolean);
         return {
           langLabel: langName,
           lemma: displayLemma,
           etymology: parsed.etymology,
-          affixParts: parsed.affixParts,
+          affixParts: partsForFormat,
           formattedParts,
         };
       }
@@ -946,13 +1016,24 @@ function mergeDeepBreakdown(
   // Do NOT leak Hop 2's standalone gloss (e.g. "compost" -> fertilizer) onto an affixed word like "compostable"
   const tail = meaning.trim() || hop1.headGloss || (!hasHop1Affix ? hop2?.headGloss || '' : '');
   const hasForeignAffix = Boolean(foreignTrace && foreignTrace.formattedParts.length >= 2);
+  const hop2SubParts =
+    hop2 && hop2.inlineRootParts.length >= 2
+      ? hop2.inlineRootParts
+      : hop2 && hop2.affixParts.length >= 2
+      ? hop2.affixParts
+      : [];
 
-  // Case 1: Hop 1 is an English affix split like "compost + -able" or "un- + precedent + -ed"
+  // Case 1: Hop 1 is an English affix split like "compost + -able", "comply + -ance", or "correspond + -ence"
   if (hasHop1Affix && hop2Word) {
-    const deepCore = hasForeignAffix
-      ? `${foreignTrace!.formattedParts.join(' + ')} [qua ${hop2Word}]`
-      : '';
-    if (deepCore) {
+    const h2Formatted = hop2SubParts.map((p) => formatMorphemePiece(p.term, p.gloss)).filter(Boolean);
+    const chosenCoreParts = hasForeignAffix
+      ? foreignTrace!.formattedParts
+      : h2Formatted.length >= 2
+      ? h2Formatted
+      : [];
+
+    if (chosenCoreParts.length >= 2) {
+      const deepCore = `${chosenCoreParts.join(' + ')} [qua ${hop2Word}]`;
       const mergedParts = hop1.affixParts.map((p) => {
         const clean = stripMacrons(p.term).toLowerCase();
         if (clean === hop2Word.toLowerCase()) return deepCore;
@@ -960,24 +1041,9 @@ function mergeDeepBreakdown(
       });
       return `${mergedParts.filter(Boolean).join(' + ')}${tail ? ` → ${tail}` : ''}`;
     }
-    // Hop 2 had its own affix breakdown even without Hop 3
-    if (hop2 && hop2.affixParts.length >= 2) {
-      const h2Core = hop2.affixParts
-        .map((p) => formatMorphemePiece(p.term, p.gloss))
-        .filter(Boolean)
-        .join(' + ');
-      if (h2Core) {
-        const mergedParts = hop1.affixParts.map((p) => {
-          const clean = stripMacrons(p.term).toLowerCase();
-          if (clean === hop2Word.toLowerCase()) return `${h2Core} [qua ${hop2Word}]`;
-          return formatMorphemePiece(p.term, p.gloss);
-        });
-        return `${mergedParts.filter(Boolean).join(' + ')}${tail ? ` → ${tail}` : ''}`;
-      }
-    }
   }
 
-  // Case 2: Word has a direct Latin/Greek etymology (e.g. ubiquitous -> ubiquity + -ous + Latin ubīquitās)
+  // Case 2: Word has a direct Latin/Greek etymology (e.g. ubiquitous -> ubiquity + -ous, sustain -> sub- + teneō)
   if (hasForeignAffix) {
     if (hasHop1Affix) {
       const stemIdx = hop1.affixParts.findIndex((p) => !p.term.startsWith('-') && !p.term.endsWith('-'));
@@ -999,10 +1065,46 @@ function mergeDeepBreakdown(
   return '';
 }
 
+function deriveBaseWordCandidates(word: string): { base: string; suffix: string }[] {
+  const out: { base: string; suffix: string }[] = [];
+  const push = (base: string, suffix: string) => {
+    if (base.length >= 3 && base !== word && !out.some((x) => x.base === base)) {
+      out.push({ base, suffix });
+    }
+  };
+  if (word.endsWith('ibility')) push(word.slice(0, -7) + 'ible', '-ity');
+  if (word.endsWith('ability')) push(word.slice(0, -7) + 'able', '-ity');
+  if (word.endsWith('ily')) push(word.slice(0, -3) + 'y', '-ly');
+  if (word.endsWith('ness')) push(word.slice(0, -4), '-ness');
+  if (word.endsWith('ment')) push(word.slice(0, -4), '-ment');
+  if (word.endsWith('ly')) push(word.slice(0, -2), '-ly');
+  if (word.endsWith('ity')) {
+    push(word.slice(0, -3), '-ity');
+    push(word.slice(0, -3) + 'e', '-ity');
+  }
+  if (word.endsWith('ation')) {
+    push(word.slice(0, -5) + 'e', '-ation');
+    push(word.slice(0, -5) + 'ate', '-ion');
+  }
+  if (word.endsWith('tion')) push(word.slice(0, -4), '-tion');
+  if (word.endsWith('ance')) {
+    push(word.slice(0, -4) + 'ant', '-ce');
+    push(word.slice(0, -4), '-ance');
+    push(word.slice(0, -4) + 'y', '-ance');
+  }
+  if (word.endsWith('ence')) {
+    push(word.slice(0, -4) + 'ent', '-ce');
+    push(word.slice(0, -4), '-ence');
+    push(word.slice(0, -4) + 'e', '-ence');
+  }
+  return out;
+}
+
 async function fetchSingleWiktionaryEtymology(
   word: string,
   meaning: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  depth = 0
 ): Promise<OpenEtymologyResult | null> {
   const clean = word.trim().toLowerCase();
   if (!clean || !/[a-z]/.test(clean)) return null;
@@ -1030,22 +1132,50 @@ async function fetchSingleWiktionaryEtymology(
 
   const hop1Lines = extractLangSectionLines(hop1Page.wikitext, 'English', false);
   const hop1Section = extractEtymologyBlock(hop1Lines);
-  if (!hop1Section) {
+  const hop1 = hop1Section ? parseWikitextEtymology(hop1Section, meaning) : null;
+
+  // Fallback when Wiktionary omits ===Etymology=== on derived words (e.g. eligibility, reliability):
+  // peel the English derivational suffix once and inherit its stem's deep Wiktionary etymology!
+  if (!hop1 && depth === 0) {
+    for (const { base, suffix } of deriveBaseWordCandidates(clean)) {
+      const stemRes = await fetchSingleWiktionaryEtymology(base, '', signal, 1);
+      if (stemRes) {
+        const suffixVi = glossMorpheme(suffix) || suffix;
+        const head = stemRes.breakdown ? stemRes.breakdown.split('→')[0].trim() : '';
+        const mergedBreakdown = head
+          ? `${head} [qua ${base}] + ${suffix.toUpperCase()} (${suffixVi})${meaning.trim() ? ` → ${meaning.trim()}` : ''}`
+          : '';
+        const etyEn = `From ${base} + ${suffix}. · ${base}: ${stemRes.etymology}`.slice(0, 520).trim();
+        const etyVi = stemRes.etymologyVi
+          ? `Từ ${base} + ${suffix}. · ${base}: ${stemRes.etymologyVi}`
+          : translateEtymologyStructureVi(etyEn);
+        const derivedRes: OpenEtymologyResult = {
+          etymology: etyEn,
+          etymologyVi: etyVi,
+          breakdown: mergedBreakdown,
+          source: 'wiktionary',
+          matchedWord: hop1Page.title || clean,
+        };
+        etymologyCache.set(cacheKey, derivedRes);
+        return derivedRes;
+      }
+    }
     etymologyCache.set(cacheKey, null);
     return null;
   }
 
-  const hop1 = parseWikitextEtymology(hop1Section, meaning);
   if (!hop1) {
     etymologyCache.set(cacheKey, null);
     return null;
   }
 
-  // HOP 2: If Hop 1 is a shallow English affix split (e.g. "compost + -able"),
-  // recursively inspect the base English word ("compost")!
+  // HOP 2: If Hop 1 is a shallow English affix split (e.g. "compost + -able", "comply + -ance",
+  // "correspond + -ence"), recursively inspect the base English word!
   let hop2: ParsedEtySection | null = null;
   let hop2Word = '';
-  if (!hop1.hasDeepOrigin && hop1.baseWordCandidates.length > 0) {
+  const shouldInspectHop2 =
+    hop1.baseWordCandidates.length > 0 && (!hop1.hasDeepOrigin || hop1.affixParts.length >= 2);
+  if (shouldInspectHop2) {
     for (const cand of hop1.baseWordCandidates.slice(0, 2)) {
       if (cand === clean) continue;
       const candPage = await fetchPageWikitext(cand, signal);
@@ -1054,7 +1184,13 @@ async function fetchSingleWiktionaryEtymology(
       const candSection = extractEtymologyBlock(candLines);
       if (!candSection) continue;
       const parsedCand = parseWikitextEtymology(candSection, '');
-      if (parsedCand && (parsedCand.hasDeepOrigin || parsedCand.foreignLemmas.length > 0 || parsedCand.affixParts.length >= 2)) {
+      if (
+        parsedCand &&
+        (parsedCand.inlineRootParts.length >= 2 ||
+          parsedCand.hasDeepOrigin ||
+          parsedCand.foreignLemmas.length > 0 ||
+          parsedCand.affixParts.length >= 2)
+      ) {
         hop2 = parsedCand;
         hop2Word = cand;
         break;
@@ -1062,25 +1198,28 @@ async function fetchSingleWiktionaryEtymology(
     }
   }
 
-  // HOP 3: Trace the best Latin/Greek root lemma from Hop 2 or Hop 1 (follows inflection redirects)
-  const lemmaPool: ForeignLemmaCandidate[] = [];
-  for (const src of [hop2?.foreignLemmas || [], hop1.foreignLemmas]) {
-    for (const lem of src) {
-      if (!lemmaPool.some((x) => x.ascii === lem.ascii && x.lang === lem.lang)) {
-        lemmaPool.push(lem);
+  // HOP 3: Skip unnecessary extra API roundtrip if Hop 2 already gave a multi-part inline Latin root (e.g. com- + pleo, sub- + teneo)
+  let foreignTrace: ForeignRootTrace | null = null;
+  const alreadyHasHop2Inline = Boolean(hop2 && hop2.inlineRootParts.length >= 2);
+  if (!alreadyHasHop2Inline) {
+    const lemmaPool: ForeignLemmaCandidate[] = [];
+    for (const src of [hop2?.foreignLemmas || [], hop1.foreignLemmas]) {
+      for (const lem of src) {
+        if (!lemmaPool.some((x) => x.ascii === lem.ascii && x.lang === lem.lang)) {
+          lemmaPool.push(lem);
+        }
       }
     }
-  }
 
-  let foreignTrace: ForeignRootTrace | null = null;
-  for (const cand of lemmaPool.slice(0, 2)) {
-    const traced = await fetchForeignRootEtymology(cand, signal);
-    if (traced && traced.formattedParts.length >= 2) {
-      foreignTrace = traced;
-      break;
-    }
-    if (traced && !foreignTrace) {
-      foreignTrace = traced;
+    for (const cand of lemmaPool.slice(0, 2)) {
+      const traced = await fetchForeignRootEtymology(cand, signal);
+      if (traced && traced.formattedParts.length >= 2) {
+        foreignTrace = traced;
+        break;
+      }
+      if (traced && !foreignTrace) {
+        foreignTrace = traced;
+      }
     }
   }
 

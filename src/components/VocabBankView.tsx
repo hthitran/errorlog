@@ -22,6 +22,7 @@ import { formatShortDate, getTodayStr, getVocabMastery, isVocabDue } from '../ut
 import { speakEnglish } from '../utils/speech';
 import { lookupFreeRootMnemonic } from '../utils/freeMnemonic';
 import {
+  breakdownDepthScore,
   getEtymonlineUrl,
   isShallowEtymology,
   lookupOpenSourceEtymology,
@@ -107,16 +108,21 @@ export const VocabBankView: React.FC<VocabBankViewProps> = ({
       const open = await lookupOpenSourceEtymology(item.word, item.meaning);
       const patch: Partial<VocabItem> = {};
       const wasShallow = isShallowEtymology(item.etymology, item.mnemonic);
+      const localMnemonic = local?.mnemonic || '';
+      const openBreakdown = open?.breakdown || '';
+      const bestAuto =
+        breakdownDepthScore(localMnemonic) > breakdownDepthScore(openBreakdown)
+          ? localMnemonic
+          : openBreakdown || localMnemonic;
+
       if (!item.mnemonic?.trim()) {
-        if (open?.breakdown && !isShallowEtymology(open.etymology, open.breakdown)) {
-          patch.mnemonic = open.breakdown;
-        } else if (local?.mnemonic) {
-          patch.mnemonic = local.mnemonic;
-        } else if (open?.breakdown) {
-          patch.mnemonic = open.breakdown;
-        }
-      } else if (wasShallow && open?.breakdown && open.breakdown !== item.mnemonic) {
-        patch.mnemonic = open.breakdown;
+        if (bestAuto) patch.mnemonic = bestAuto;
+      } else if (
+        bestAuto &&
+        bestAuto !== item.mnemonic &&
+        (wasShallow || breakdownDepthScore(bestAuto) > breakdownDepthScore(item.mnemonic))
+      ) {
+        patch.mnemonic = bestAuto;
       }
       if (open?.etymology) {
         patch.etymology = open.etymology;
@@ -152,7 +158,7 @@ export const VocabBankView: React.FC<VocabBankViewProps> = ({
       await enrichSingleVocab(queue[i]);
       setBatchProgress({ done: i + 1, total: queue.length });
       if (i + 1 < queue.length && !batchStopRef.current) {
-        await new Promise((r) => window.setTimeout(r, 500));
+        await new Promise((r) => window.setTimeout(r, 800));
       }
     }
     setBatchProgress(null);

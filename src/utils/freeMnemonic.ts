@@ -2194,12 +2194,14 @@ interface AffixRule {
 }
 
 const PREFIX_RULES: AffixRule[] = [
+  { affix: 'counter', label: 'COUNTER', meaning: 'đối ứng / ngược', minStem: 3 },
+  { affix: 'circum', label: 'CIRCUM', meaning: 'xung quanh', minStem: 3 },
   { affix: 'under', label: 'UNDER', meaning: 'dưới mức', minStem: 3 },
   { affix: 'trans', label: 'TRANS', meaning: 'chuyển qua', minStem: 3 },
   { affix: 'super', label: 'SUPER', meaning: 'trên / vượt trội', minStem: 3 },
   { affix: 'multi', label: 'MULTI', meaning: 'nhiều', minStem: 3 },
   { affix: 'micro', label: 'MICRO', meaning: 'siêu nhỏ', minStem: 3 },
-  { affix: 'inter', label: 'INTER', meaning: 'lẫn nhau', minStem: 3 },
+  { affix: 'inter', label: 'INTER', meaning: 'lẫn nhau / giữa', minStem: 3 },
   { affix: 'extra', label: 'EXTRA', meaning: 'ngoài / thêm', minStem: 3 },
   { affix: 'contra', label: 'CONTRA', meaning: 'ngược lại', minStem: 3 },
   { affix: 'tele', label: 'TELE', meaning: 'từ xa', minStem: 3 },
@@ -2209,16 +2211,26 @@ const PREFIX_RULES: AffixRule[] = [
   { affix: 'auto', label: 'AUTO', meaning: 'tự động', minStem: 3 },
   { affix: 'anti', label: 'ANTI', meaning: 'chống lại', minStem: 3 },
   { affix: 'fore', label: 'FORE', meaning: 'trước', minStem: 3 },
+  { affix: 'ambi', label: 'AMBI', meaning: 'xung quanh / hai bên', minStem: 3 },
+  { affix: 'bene', label: 'BENE', meaning: 'tốt đẹp', minStem: 3 },
+  { affix: 'equi', label: 'EQUI', meaning: 'bằng nhau', minStem: 3 },
   { affix: 'non', label: 'NON', meaning: 'không', minStem: 3 },
   { affix: 'mis', label: 'MIS', meaning: 'sai', minStem: 3 },
   { affix: 'mal', label: 'MAL', meaning: 'xấu / lỗi', minStem: 3 },
-  { affix: 'sub', label: 'SUB', meaning: 'bên dưới / phụ', minStem: 3 },
-  { affix: 'pre', label: 'PRE', meaning: 'trước', minStem: 3, guard: (w) => !['pretty', 'press', 'prefer', 'present', 'prepare', 'pretend'].includes(w) },
-  { affix: 'pro', label: 'PRO', meaning: 'ủng hộ / về trước', minStem: 3, guard: (w) => !['problem', 'proper', 'proud', 'promise', 'protect', 'provide'].includes(w) },
+  { affix: 'per', label: 'PER', meaning: 'xuyên qua / hoàn toàn', minStem: 3, guard: (w) => !['person', 'period', 'peril'].includes(w) },
+  { affix: 'sub', label: 'SUB', meaning: 'dưới / phụ', minStem: 3 },
+  { affix: 'suc', label: 'SUC', meaning: 'dưới / tiếp nối', minStem: 4, guard: (_w, s) => s.startsWith('c') },
+  { affix: 'suf', label: 'SUF', meaning: 'dưới / đủ', minStem: 4, guard: (_w, s) => s.startsWith('f') },
+  { affix: 'sup', label: 'SUP', meaning: 'dưới / nâng đỡ', minStem: 4, guard: (_w, s) => s.startsWith('p') },
+  { affix: 'sus', label: 'SUS', meaning: 'dưới / nâng lên', minStem: 3, guard: (_w, s) => /^[cpt]/.test(s) },
+  { affix: 'sur', label: 'SUR', meaning: 'trên / vượt', minStem: 4, guard: (w) => !['sure', 'surf', 'surge'].includes(w) },
+  { affix: 'pre', label: 'PRE', meaning: 'trước', minStem: 3, guard: (w) => !['pretty', 'press', 'pressure'].includes(w) },
+  { affix: 'pro', label: 'PRO', meaning: 'về phía trước / ủng hộ', minStem: 3, guard: (w) => !['problem', 'proper', 'proud'].includes(w) },
   { affix: 'out', label: 'OUT', meaning: 'vượt hơn', minStem: 3 },
-  { affix: 'dis', label: 'DIS', meaning: 'không', minStem: 3, guard: (w) => !['dish', 'disk', 'disc', 'discuss', 'discussion', 'display', 'distance', 'distinct', 'distribute', 'disperse', 'dispose', 'disaster'].includes(w) },
-  { affix: 'con', label: 'CON', meaning: 'cùng nhau', minStem: 3, guard: (w) => !['cone', 'icon', 'control', 'concept', 'contact'].includes(w) },
-  { affix: 'com', label: 'COM', meaning: 'cùng nhau', minStem: 3, guard: (w) => !['come', 'comb', 'common', 'company', 'comedy', 'comment'].includes(w) },
+  { affix: 'dis', label: 'DIS', meaning: 'tách ra / không', minStem: 3, guard: (w) => !['dish', 'disk', 'disc', 'discuss', 'discussion', 'distance', 'disaster'].includes(w) },
+  { affix: 'dif', label: 'DIF', meaning: 'tách ra / khác', minStem: 4, guard: (_w, s) => s.startsWith('f') },
+  { affix: 'con', label: 'CON', meaning: 'cùng nhau', minStem: 3, guard: (w) => !['cone', 'icon', 'control'].includes(w) },
+  { affix: 'com', label: 'COM', meaning: 'cùng nhau', minStem: 3, guard: (w) => !['come', 'comb', 'common', 'comedy', 'comment'].includes(w) },
   { affix: 'col', label: 'COL', meaning: 'cùng nhau', minStem: 4, guard: (_w, s) => s.startsWith('l') },
   { affix: 'cor', label: 'COR', meaning: 'cùng nhau', minStem: 4, guard: (_w, s) => s.startsWith('r') },
   { affix: 'syn', label: 'SYN', meaning: 'đồng bộ', minStem: 3 },
@@ -2226,22 +2238,42 @@ const PREFIX_RULES: AffixRule[] = [
   { affix: 'uni', label: 'UNI', meaning: 'một', minStem: 4, guard: (w) => !['unit', 'union', 'unique', 'united'].includes(w) },
   { affix: 'tri', label: 'TRI', meaning: 'ba', minStem: 3, guard: (w) => !['trip', 'trim', 'trial', 'trick', 'tribute'].includes(w) },
   { affix: 'bi', label: 'BI', meaning: 'hai', minStem: 5, guard: (w) => /^(bi)(annual|weekly|monthly|lateral|lingual|cycle|en|sect)/.test(w) },
-  { affix: 're', label: 'RE', meaning: 'lại', minStem: 4, guard: (w) => !['read', 'real', 'rent', 'rest', 'reach', 'ready', 'reason', 'recent', 'record', 'region', 'result', 'retail', 'reward'].includes(w) },
+  { affix: 're', label: 'RE', meaning: 'lại / trở lại', minStem: 4, guard: (w) => !['read', 'real', 'rent', 'rest', 'reach', 'ready', 'reason', 'recent', 'record', 'region', 'result', 'retail', 'reward'].includes(w) },
   { affix: 'de', label: 'DE', meaning: 'giảm / bỏ đi', minStem: 4, guard: (w) => !['deal', 'dear', 'deep', 'desk', 'debt', 'deck', 'detail', 'degree', 'design', 'desire', 'device'].includes(w) },
-  { affix: 'un', label: 'UN', meaning: 'không', minStem: 4, guard: (w) => !['unit', 'under', 'uncle', 'until', 'union', 'unique', 'united'].includes(w) },
-  { affix: 'in', label: 'IN', meaning: 'không', minStem: 4, guard: (w) => !['inch', 'info', 'into', 'index', 'input', 'inner', 'invite', 'invitation', 'inside', 'income', 'indeed', 'inform', 'injury', 'intent', 'invest', 'island', 'issue'].includes(w) },
-  { affix: 'im', label: 'IM', meaning: 'không', minStem: 4, guard: (w, s) => /^[bmp]/.test(s) && !['image', 'impact', 'import', 'impose', 'impress', 'improve', 'imply'].includes(w) },
-  { affix: 'il', label: 'IL', meaning: 'không', minStem: 4, guard: (_w, s) => s.startsWith('l') },
-  { affix: 'ir', label: 'IR', meaning: 'không', minStem: 4, guard: (_w, s) => s.startsWith('r') },
+  { affix: 'un', label: 'UN', meaning: 'không', minStem: 3, guard: (w) => !['unit', 'under', 'uncle', 'until', 'union', 'unique', 'united'].includes(w) },
+  { affix: 'in', label: 'IN', meaning: 'không / vào trong', minStem: 4, guard: (w) => !['inch', 'info', 'into', 'index', 'input', 'inner', 'inside', 'income', 'indeed', 'injury', 'island', 'issue'].includes(w) },
+  { affix: 'im', label: 'IM', meaning: 'không / vào trong', minStem: 3, guard: (w, s) => /^[bmp]/.test(s) && !['image'].includes(w) },
+  { affix: 'il', label: 'IL', meaning: 'không / vào trong', minStem: 4, guard: (_w, s) => s.startsWith('l') },
+  { affix: 'ir', label: 'IR', meaning: 'không / vào trong', minStem: 4, guard: (_w, s) => s.startsWith('r') },
+  { affix: 'ad', label: 'AD', meaning: 'hướng tới / thêm vào', minStem: 4, guard: (w) => !['adult', 'advice', 'advise', 'advance'].includes(w) },
+  { affix: 'ac', label: 'AC', meaning: 'hướng tới', minStem: 4, guard: (_w, s) => /^[cq]/.test(s) },
+  { affix: 'af', label: 'AF', meaning: 'hướng tới', minStem: 4, guard: (_w, s) => s.startsWith('f') },
+  { affix: 'ag', label: 'AG', meaning: 'hướng tới', minStem: 4, guard: (_w, s) => s.startsWith('g') },
+  { affix: 'al', label: 'AL', meaning: 'hướng tới', minStem: 4, guard: (_w, s) => s.startsWith('l') },
+  { affix: 'ap', label: 'AP', meaning: 'hướng tới', minStem: 4, guard: (_w, s) => s.startsWith('p') },
+  { affix: 'ar', label: 'AR', meaning: 'hướng tới', minStem: 4, guard: (_w, s) => s.startsWith('r') },
+  { affix: 'as', label: 'AS', meaning: 'hướng tới', minStem: 4, guard: (_w, s) => s.startsWith('s') },
+  { affix: 'at', label: 'AT', meaning: 'hướng tới', minStem: 4, guard: (_w, s) => s.startsWith('t') },
+  { affix: 'ob', label: 'OB', meaning: 'hướng tới / chống lại', minStem: 4, guard: (w) => !['object'].includes(w) },
+  { affix: 'op', label: 'OP', meaning: 'đối diện / chống', minStem: 4, guard: (_w, s) => s.startsWith('p') },
+  { affix: 'oc', label: 'OC', meaning: 'hướng tới / chống', minStem: 4, guard: (_w, s) => s.startsWith('c') },
+  { affix: 'ef', label: 'EF', meaning: 'ra ngoài / hoàn thành', minStem: 4, guard: (_w, s) => s.startsWith('f') },
   { affix: 'en', label: 'EN', meaning: 'làm cho', minStem: 4, guard: (w) => !['enjoy', 'enter', 'entry', 'enemy'].includes(w) },
   { affix: 'em', label: 'EM', meaning: 'làm cho', minStem: 4, guard: (_w, s) => /^[bp]/.test(s) },
   { affix: 'ex', label: 'EX', meaning: 'ra ngoài', minStem: 4, guard: (w) => !['exam', 'exit', 'extra'].includes(w) },
-  { affix: 'co', label: 'CO', meaning: 'cùng', minStem: 4, guard: (w) => /^(co-?|co)(work|op|ord|exist|found|author|sign|host|own|pay|star|pilot)/.test(w) },
+  { affix: 'e', label: 'E', meaning: 'ra ngoài', minStem: 4, guard: (_w, s) => /^[dlmnrv]/.test(s) },
+  { affix: 'ab', label: 'AB', meaning: 'tách rời / tránh xa', minStem: 4, guard: (w) => !['able', 'about', 'above'].includes(w) },
+  { affix: 'se', label: 'SE', meaning: 'tách riêng', minStem: 4, guard: (w) => !['seat', 'sell', 'send', 'sense', 'serve', 'seven', 'several'].includes(w) },
+  { affix: 'co', label: 'CO', meaning: 'cùng', minStem: 4, guard: (w) => /^(co-?|co)(work|op|ord|exist|found|author|sign|host|own|pay|star|pilot|habit|incid)/.test(w) },
 ];
 
 const SUFFIX_RULES: AffixRule[] = [
-  { affix: 'ability', label: '-ABILITY', meaning: 'khả năng', minStem: 3 },
-  { affix: 'ibility', label: '-IBILITY', meaning: 'khả năng', minStem: 3 },
+  { affix: 'ization', label: '-IZATION', meaning: 'sự hóa thành (N)', minStem: 3 },
+  { affix: 'isation', label: '-ISATION', meaning: 'sự hóa thành (N)', minStem: 3 },
+  { affix: 'ability', label: '-ABILITY', meaning: 'khả năng (N)', minStem: 3 },
+  { affix: 'ibility', label: '-IBILITY', meaning: 'khả năng (N)', minStem: 3 },
+  { affix: 'ential', label: '-ENTIAL', meaning: 'thuộc về (Adj)', minStem: 3 },
+  { affix: 'antial', label: '-ANTIAL', meaning: 'thuộc về (Adj)', minStem: 3 },
   { affix: 'ation', label: '-ATION', meaning: 'danh từ', minStem: 3 },
   { affix: 'ition', label: '-ITION', meaning: 'danh từ', minStem: 3 },
   { affix: 'ution', label: '-UTION', meaning: 'danh từ', minStem: 3 },
@@ -2252,6 +2284,8 @@ const SUFFIX_RULES: AffixRule[] = [
   { affix: 'ness', label: '-NESS', meaning: 'danh từ', minStem: 3 },
   { affix: 'tion', label: '-TION', meaning: 'danh từ', minStem: 3 },
   { affix: 'sion', label: '-SION', meaning: 'danh từ', minStem: 3 },
+  { affix: 'ience', label: '-IENCE', meaning: 'danh từ', minStem: 3 },
+  { affix: 'iance', label: '-IANCE', meaning: 'danh từ', minStem: 3 },
   { affix: 'ance', label: '-ANCE', meaning: 'danh từ', minStem: 3 },
   { affix: 'ence', label: '-ENCE', meaning: 'danh từ', minStem: 3 },
   { affix: 'ancy', label: '-ANCY', meaning: 'danh từ', minStem: 3 },
@@ -2262,14 +2296,14 @@ const SUFFIX_RULES: AffixRule[] = [
   { affix: 'ship', label: '-SHIP', meaning: 'tư cách', minStem: 3 },
   { affix: 'hood', label: '-HOOD', meaning: 'trạng thái', minStem: 3 },
   { affix: 'ical', label: '-ICAL', meaning: 'tính từ', minStem: 3 },
-  { affix: 'ious', label: '-IOUS', meaning: 'đầy', minStem: 3 },
+  { affix: 'ious', label: '-IOUS', meaning: 'đầy / tính từ', minStem: 3 },
   { affix: 'eous', label: '-EOUS', meaning: 'tính từ', minStem: 3 },
   { affix: 'ward', label: '-WARD', meaning: 'hướng về', minStem: 3 },
   { affix: 'wise', label: '-WISE', meaning: 'theo kiểu', minStem: 3 },
   { affix: 'tive', label: '-TIVE', meaning: 'tính từ', minStem: 3 },
   { affix: 'ive', label: '-IVE', meaning: 'tính từ', minStem: 3, guard: (w) => !['five', 'give', 'live', 'drive'].includes(w) },
   { affix: 'ful', label: '-FUL', meaning: 'đầy', minStem: 3 },
-  { affix: 'ous', label: '-OUS', meaning: 'đầy', minStem: 3 },
+  { affix: 'ous', label: '-OUS', meaning: 'đầy / tính từ', minStem: 3 },
   { affix: 'ize', label: '-IZE', meaning: 'làm cho', minStem: 3 },
   { affix: 'ise', label: '-ISE', meaning: 'làm cho', minStem: 3 },
   { affix: 'ify', label: '-IFY', meaning: 'làm cho', minStem: 3 },
@@ -2278,15 +2312,21 @@ const SUFFIX_RULES: AffixRule[] = [
   { affix: 'ism', label: '-ISM', meaning: 'chủ nghĩa', minStem: 3 },
   { affix: 'ary', label: '-ARY', meaning: 'tính/danh từ', minStem: 4 },
   { affix: 'ory', label: '-ORY', meaning: 'tính/danh từ', minStem: 4 },
-  { affix: 'ent', label: '-ENT', meaning: 'tính từ', minStem: 4 },
-  { affix: 'ant', label: '-ANT', meaning: 'tính/danh từ', minStem: 4 },
+  { affix: 'ure', label: '-URE', meaning: 'danh từ', minStem: 4, guard: (w) => !['sure', 'pure', 'cure'].includes(w) },
+  { affix: 'age', label: '-AGE', meaning: 'danh từ', minStem: 4, guard: (w) => !['page', 'cage', 'rage', 'wage', 'stage'].includes(w) },
+  { affix: 'ent', label: '-ENT', meaning: 'tính/danh từ', minStem: 3 },
+  { affix: 'ant', label: '-ANT', meaning: 'tính/danh từ', minStem: 3 },
+  { affix: 'ite', label: '-ITE', meaning: 'tính/danh từ', minStem: 4, guard: (w) => !['site', 'cite', 'bite', 'kite', 'quite', 'white', 'write'].includes(w) },
   { affix: 'ate', label: '-ATE', meaning: 'động/tính từ', minStem: 4, guard: (w) => !['date', 'gate', 'late', 'rate', 'state'].includes(w) },
   { affix: 'ial', label: '-IAL', meaning: 'tính từ', minStem: 3 },
+  { affix: 'ual', label: '-UAL', meaning: 'tính từ', minStem: 3 },
   { affix: 'al', label: '-AL', meaning: 'tính từ', minStem: 4, guard: (w) => !['deal', 'goal', 'meal', 'real', 'trial'].includes(w) },
   { affix: 'ic', label: '-IC', meaning: 'tính từ', minStem: 4, guard: (w) => !['music', 'topic', 'public', 'basic'].includes(w) },
   { affix: 'ly', label: '-LY', meaning: 'trạng từ', minStem: 4, guard: (w) => !['only', 'early', 'reply', 'apply', 'supply', 'family'].includes(w) },
   { affix: 'er', label: '-ER', meaning: 'người/vật', minStem: 4, guard: (w) => !['ever', 'over', 'user', 'paper', 'water', 'order', 'offer', 'enter', 'after', 'other', 'never'].includes(w) },
   { affix: 'or', label: '-OR', meaning: 'người/vật', minStem: 4, guard: (w) => !['door', 'poor', 'floor', 'color', 'favor', 'labor', 'honor'].includes(w) },
+  { affix: 'cy', label: '-CY', meaning: 'trạng thái (N)', minStem: 4 },
+  { affix: 'ty', label: '-TY', meaning: 'tính chất (N)', minStem: 4, guard: (w) => !['city', 'duty', 'pity'].includes(w) },
 ];
 
 const COMMON_STEMS: Record<string, string> = {
@@ -2623,6 +2663,152 @@ const ROOT_RULES: RootRule[] = [
   { root: 'viv', label: 'VIV', meaning: 'sống', family: 'survive, vivid, revive' },
   { root: 'vol', label: 'VOL', meaning: 'ý muốn / bay', family: 'volunteer, voluntary, evolve' },
   { root: 'volv', label: 'VOLV', meaning: 'cuộn / xoay', family: 'involve, resolve, evolve' },
+  // Extended TOEIC & Academic Latin/Greek roots
+  { root: 'commod', label: 'COMMOD', meaning: 'thuận tiện / vừa vặn', family: 'accommodate, commodity, commodious' },
+  { root: 'vulner', label: 'VULNER', meaning: 'tổn thương', family: 'vulnerable, vulnerability, invulnerable' },
+  { root: 'burs', label: 'BURS', meaning: 'túi tiền / ngân quỹ', family: 'reimburse, reimbursement, disburse' },
+  { root: 'quis', label: 'QUIS', meaning: 'tìm / hỏi', family: 'prerequisite, acquire, exquisite' },
+  { root: 'crep', label: 'CREP', meaning: 'nứt / khác biệt', family: 'discrepancy, discrepant, decrepit' },
+  { root: 'ple', label: 'PLE', meaning: 'lấp đầy / hoàn thành', family: 'comply, complete, complement, implement' },
+  { root: 'plet', label: 'PLET', meaning: 'lấp đầy / hoàn thành', family: 'complete, deplete, obsolete' },
+  { root: 'plen', label: 'PLEN', meaning: 'đầy đủ', family: 'plenty, replenish, plenary' },
+  { root: 'stitu', label: 'STITU', meaning: 'thiết lập / đặt', family: 'institute, substitute, constitute' },
+  { root: 'statu', label: 'STATU', meaning: 'đặt / quy định', family: 'statute, statue, statutory' },
+  { root: 'cip', label: 'CIP', meaning: 'nắm / nhận', family: 'anticipate, participate, recipient' },
+  { root: 'ag', label: 'AG', meaning: 'làm / hành động', family: 'agent, agenda, agile' },
+  { root: 'act', label: 'ACT', meaning: 'hành động', family: 'action, transact, interact' },
+  { root: 'cid', label: 'CID', meaning: 'rơi / xảy ra', family: 'coincide, incident, accident' },
+  { root: 'cas', label: 'CAS', meaning: 'rơi / tình huống', family: 'occasion, casual, cascade' },
+  { root: 'fici', label: 'FICI', meaning: 'làm ra', family: 'efficient, sufficient, official' },
+  { root: 'fic', label: 'FIC', meaning: 'làm ra', family: 'beneficial, significant, certificate' },
+  { root: 'hab', label: 'HAB', meaning: 'có / giữ', family: 'habit, inhabit, rehabilitate' },
+  { root: 'lect', label: 'LECT', meaning: 'chọn / thu thập / đọc', family: 'select, collect, lecture' },
+  { root: 'mens', label: 'MENS', meaning: 'đo lường', family: 'dimension, immense, commensurate' },
+  { root: 'nunci', label: 'NUNCI', meaning: 'báo / tuyên bố', family: 'enunciate, pronunciation' },
+  { root: 'ordin', label: 'ORDIN', meaning: 'thứ tự / sắp xếp', family: 'coordinate, subordinate, ordinary' },
+  { root: 'par', label: 'PAR', meaning: 'chuẩn bị / ngang hàng', family: 'prepare, compare, repair, separate' },
+  { root: 'pair', label: 'PAIR', meaning: 'sửa / ghép đôi', family: 'repair, impair, pair' },
+  { root: 'pet', label: 'PET', meaning: 'tìm / hướng tới', family: 'compete, petition, repetitive' },
+  { root: 'plac', label: 'PLAC', meaning: 'làm hài lòng / đặt', family: 'complacent, replace, displace' },
+  { root: 'prehend', label: 'PREHEND', meaning: 'nắm bắt / hiểu', family: 'comprehend, apprehend' },
+  { root: 'prehens', label: 'PREHENS', meaning: 'nắm bắt / bao gồm', family: 'comprehensive, apprehension' },
+  { root: 'prim', label: 'PRIM', meaning: 'đầu tiên', family: 'primary, primitive, prime' },
+  { root: 'prin', label: 'PRIN', meaning: 'đầu tiên / chính', family: 'principal, principle' },
+  { root: 'quer', label: 'QUER', meaning: 'hỏi / tìm', family: 'query, conquer' },
+  { root: 'rat', label: 'RAT', meaning: 'tính toán / hợp lý', family: 'rational, ratio, rate' },
+  { root: 'scend', label: 'SCEND', meaning: 'leo lên / xuống', family: 'ascend, descend, transcend' },
+  { root: 'sec', label: 'SEC', meaning: 'theo sau / cắt', family: 'consecutive, prosecute, sector' },
+  { root: 'sid', label: 'SID', meaning: 'ngồi / đặt', family: 'preside, reside, consider, subsidiary' },
+  { root: 'sper', label: 'SPER', meaning: 'hy vọng / thịnh vượng', family: 'prosper, prosperous, desperate' },
+  { root: 'stip', label: 'STIP', meaning: 'quy định / ấn vào', family: 'stipulate, stipulation' },
+  { root: 'suad', label: 'SUAD', meaning: 'khuyên bảo', family: 'persuade, dissuade' },
+  { root: 'suas', label: 'SUAS', meaning: 'khuyên / thuyết phục', family: 'persuasion, persuasive' },
+  { root: 'sumpt', label: 'SUMPT', meaning: 'lấy / tiêu dùng', family: 'assumption, consumption, resume' },
+  { root: 'tect', label: 'TECT', meaning: 'che chở / bảo vệ', family: 'protect, detect, architect' },
+  { root: 'temper', label: 'TEMPER', meaning: 'điều chỉnh / pha trộn', family: 'temper, temperature, tamper' },
+  { root: 'tin', label: 'TIN', meaning: 'giữ chặt', family: 'continue, pertinent, continent' },
+  { root: 'toler', label: 'TOLER', meaning: 'chịu đựng', family: 'tolerate, tolerance, tolerable' },
+  { root: 'trud', label: 'TRUD', meaning: 'đẩy vào', family: 'intrude, protrude, obtrude' },
+  { root: 'trus', label: 'TRUS', meaning: 'đẩy / xâm nhập', family: 'intrusive, intrusion' },
+  { root: 'tut', label: 'TUT', meaning: 'bảo vệ / chỉ dẫn', family: 'tutor, tuition, substitute' },
+  { root: 'tuit', label: 'TUIT', meaning: 'nhìn / trực giác', family: 'intuition, intuitive, tuition' },
+  { root: 'ultim', label: 'ULTIM', meaning: 'cuối cùng', family: 'ultimate, ultimatum' },
+  { root: 'us', label: 'US', meaning: 'sử dụng', family: 'reuse, abuse, usual, utility' },
+  { root: 'util', label: 'UTIL', meaning: 'có ích / dùng', family: 'utility, utilize, utilization' },
+  { root: 'vag', label: 'VAG', meaning: 'lang thang / mơ hồ', family: 'vague, extravagant' },
+  { root: 'vari', label: 'VARI', meaning: 'thay đổi / đa dạng', family: 'various, variety, variable' },
+  { root: 'veh', label: 'VEH', meaning: 'chở / mang', family: 'vehicle, vehement' },
+  { root: 'vect', label: 'VECT', meaning: 'chở / truyền', family: 'convection, vector' },
+  { root: 'vend', label: 'VEND', meaning: 'bán', family: 'vendor, vend, vending' },
+  { root: 'vest', label: 'VEST', meaning: 'trang phục / đầu tư', family: 'invest, divest, vest' },
+  { root: 'vig', label: 'VIG', meaning: 'sức sống / nhanh nhạy', family: 'vigorous, invigorate' },
+  { root: 'vind', label: 'VIND', meaning: 'bảo vệ / chứng minh', family: 'vindicate, revenge' },
+  { root: 'vot', label: 'VOT', meaning: 'cam kết / nguyện', family: 'devote, vote, pivot' },
+  { root: 'plaud', label: 'PLAUD', meaning: 'vỗ tay / khen', family: 'applaud, plausible' },
+  { root: 'plaus', label: 'PLAUS', meaning: 'vỗ tay / hợp lý', family: 'applause, plausible' },
+  { root: 'merg', label: 'MERG', meaning: 'chìm / nhập vào', family: 'merge, emerge, submerge' },
+  { root: 'mers', label: 'MERS', meaning: 'nhúng / đắm chìm', family: 'immerse, emergency, immersion' },
+  { root: 'fend', label: 'FEND', meaning: 'chống đỡ / bảo vệ', family: 'defend, offend, fend' },
+  { root: 'fens', label: 'FENS', meaning: 'chống đỡ / bảo vệ', family: 'defensive, offensive, offense' },
+  { root: 'firm', label: 'FIRM', meaning: 'vững chắc / xác nhận', family: 'confirm, affirm, firm' },
+  { root: 'fix', label: 'FIX', meaning: 'gắn chặt', family: 'affix, prefix, suffix' },
+  { root: 'flig', label: 'FLIG', meaning: 'va đập / gây ra', family: 'conflict, inflict' },
+  { root: 'flict', label: 'FLICT', meaning: 'va đập / xung đột', family: 'conflict, inflict, afflict' },
+  { root: 'fus', label: 'FUS', meaning: 'đổ / tràn / hòa', family: 'confuse, refuse, diffuse, refund' },
+  { root: 'her', label: 'HER', meaning: 'dính / gắn bó', family: 'adhere, cohere, inherent' },
+  { root: 'hes', label: 'HES', meaning: 'dính / gắn kết', family: 'adhesion, cohesive, hesitate' },
+  { root: 'integr', label: 'INTEGR', meaning: 'nguyên vẹn / toàn bộ', family: 'integrate, integrity, integral' },
+  { root: 'join', label: 'JOIN', meaning: 'nối kết', family: 'rejoin, adjoin, joint' },
+  { root: 'junct', label: 'JUNCT', meaning: 'nối kết', family: 'junction, adjunct, conjunction' },
+  { root: 'just', label: 'JUST', meaning: 'công bằng / điều chỉnh', family: 'adjust, justify, justice' },
+  { root: 'lax', label: 'LAX', meaning: 'nới lỏng', family: 'relax, relaxation' },
+  { root: 'lit', label: 'LIT', meaning: 'chữ viết / đọc', family: 'literacy, literature, literal' },
+  { root: 'liter', label: 'LITER', meaning: 'chữ cái / văn bản', family: 'literal, illiterate, obliterate' },
+  { root: 'long', label: 'LONG', meaning: 'dài / kéo dài', family: 'prolong, belong, longevity' },
+  { root: 'lud', label: 'LUD', meaning: 'chơi / ám chỉ', family: 'allude, elude, prelude' },
+  { root: 'lus', label: 'LUS', meaning: 'chơi / ảo ảnh', family: 'illusion, conclusion' },
+  { root: 'maj', label: 'MAJ', meaning: 'lớn hơn', family: 'major, majority, majestic' },
+  { root: 'mon', label: 'MON', meaning: 'nhắc / cảnh báo', family: 'monitor, admonish, monument' },
+  { root: 'monit', label: 'MONIT', meaning: 'nhắc nhở / giám sát', family: 'monitor, premonition' },
+  { root: 'mult', label: 'MULT', meaning: 'nhiều', family: 'multiple, multiply, multitude' },
+  { root: 'mun', label: 'MUN', meaning: 'chung / nhiệm vụ', family: 'community, communicate, immune' },
+  { root: 'norm', label: 'NORM', meaning: 'chuẩn mực', family: 'normal, abnormal, enormous' },
+  { root: 'null', label: 'NULL', meaning: 'vô hiệu / trống', family: 'nullify, null, annul' },
+  { root: 'omn', label: 'OMN', meaning: 'tất cả', family: 'omnipotent, omnipresent' },
+  { root: 'orig', label: 'ORIG', meaning: 'nguồn gốc / bắt đầu', family: 'origin, original, originate' },
+  { root: 'orn', label: 'ORN', meaning: 'trang trí', family: 'adorn, ornament' },
+  { root: 'pac', label: 'PAC', meaning: 'hòa bình / thỏa thuận', family: 'pact, pacific, impact' },
+  { root: 'patr', label: 'PATR', meaning: 'cha / tổ quốc', family: 'patron, sponsor, expatriate' },
+  { root: 'pen', label: 'PEN', meaning: 'hình phạt / gần như', family: 'penalty, penalize, compensate' },
+  { root: 'pun', label: 'PUN', meaning: 'phạt', family: 'punish, impunity' },
+  { root: 'polit', label: 'POLIT', meaning: 'công dân / lịch sự', family: 'policy, polite, politics' },
+  { root: 'pot', label: 'POT', meaning: 'có khả năng / quyền', family: 'potential, potent, impotent' },
+  { root: 'preci', label: 'PRECI', meaning: 'giá trị', family: 'appreciate, depreciate, precious' },
+  { root: 'prais', label: 'PRAIS', meaning: 'đánh giá / khen', family: 'appraise, praise' },
+  { root: 'priv', label: 'PRIV', meaning: 'riêng tư / tước bỏ', family: 'private, privilege, deprive' },
+  { root: 'proxim', label: 'PROXIM', meaning: 'gần', family: 'approximate, proximity' },
+  { root: 'pur', label: 'PUR', meaning: 'tinh khiết / làm sạch', family: 'purify, pure, purge' },
+  { root: 'quiet', label: 'QUIET', meaning: 'yên tĩnh / nghỉ', family: 'quiet, acquiesce' },
+  { root: 'quit', label: 'QUIT', meaning: 'rời / miễn / đủ', family: 'acquit, quite, quit' },
+  { root: 'quot', label: 'QUOT', meaning: 'trích dẫn / phần', family: 'quote, quota, quotient' },
+  { root: 'ras', label: 'RAS', meaning: 'cạo / xóa', family: 'erase, razor, abrasion' },
+  { root: 'rad', label: 'RAD', meaning: 'rễ / tia', family: 'radical, eradicate, radiate' },
+  { root: 'rend', label: 'REND', meaning: 'trả lại / trao', family: 'render, surrender' },
+  { root: 'reput', label: 'REPUT', meaning: 'đánh giá / danh tiếng', family: 'reputation, reputable' },
+  { root: 'riv', label: 'RIV', meaning: 'dòng chảy / bắt nguồn', family: 'derive, arrive, rival' },
+  { root: 'rot', label: 'ROT', meaning: 'xoay / bánh xe', family: 'rotate, rotation, routine' },
+  { root: 'sacr', label: 'SACR', meaning: 'thiêng liêng / dâng', family: 'sacred, sacrifice' },
+  { root: 'secr', label: 'SECR', meaning: 'tách riêng / bí mật', family: 'secret, secretary' },
+  { root: 'salv', label: 'SALV', meaning: 'cứu / an toàn', family: 'salvage, salvation' },
+  { root: 'scand', label: 'SCAND', meaning: 'leo / vấp', family: 'scandal, scan' },
+  { root: 'semin', label: 'SEMIN', meaning: 'hạt giống / gieo', family: 'seminar, disseminate' },
+  { root: 'sert', label: 'SERT', meaning: 'gắn vào / khẳng định', family: 'insert, assert, desert' },
+  { root: 'sort', label: 'SORT', meaning: 'loại / chia phần', family: 'assort, resort, sort' },
+  { root: 'speci', label: 'SPECI', meaning: 'loại / riêng biệt', family: 'special, specify, specimen' },
+  { root: 'stimul', label: 'STIMUL', meaning: 'thúc đẩy / kích thích', family: 'stimulate, stimulus' },
+  { root: 'stinct', label: 'STINCT', meaning: 'chấm dấu / phân biệt', family: 'distinct, extinct, instinct' },
+  { root: 'summ', label: 'SUMM', meaning: 'đỉnh cao / tổng', family: 'summary, summit, consummate' },
+  { root: 'surg', label: 'SURG', meaning: 'trỗi dậy / vươn lên', family: 'surge, resurgent' },
+  { root: 'tabul', label: 'TABUL', meaning: 'bảng / danh mục', family: 'tabulate, table' },
+  { root: 'tard', label: 'TARD', meaning: 'chậm trễ', family: 'tardy, retard' },
+  { root: 'tenu', label: 'TENU', meaning: 'mỏng manh', family: 'tenuous, attenuate' },
+  { root: 'trem', label: 'TREM', meaning: 'run rẩy / rất lớn', family: 'tremendous, tremble' },
+  { root: 'und', label: 'UND', meaning: 'sóng / tràn ngập', family: 'abundant, redundant, inundate' },
+  { root: 'urg', label: 'URG', meaning: 'thúc giục', family: 'urgent, urge' },
+  { root: 'vail', label: 'VAIL', meaning: 'có ích / thắng thế', family: 'avail, available, prevail' },
+  { root: 'verb', label: 'VERB', meaning: 'lời nói / từ', family: 'verbal, adverb, proverb' },
+  { root: 'vok', label: 'VOK', meaning: 'gọi', family: 'revoke, invoke, provoke' },
+  { root: 'volunt', label: 'VOLUNT', meaning: 'tự nguyện / ý muốn', family: 'volunteer, voluntary' },
+  { root: 'volut', label: 'VOLUT', meaning: 'xoay / phát triển', family: 'evolution, revolution, solution' },
+  { root: 'stit', label: 'STIT', meaning: 'đứng / thiết lập', family: 'superstition, constituent' },
+  { root: 'satis', label: 'SATIS', meaning: 'đủ / hài lòng', family: 'satisfy, satisfaction, dissatisfy' },
+  { root: 'sustain', label: 'SUSTAIN', meaning: 'duy trì / nâng đỡ', family: 'sustain, sustainable, sustainability' },
+  { root: 'avail', label: 'AVAIL', meaning: 'sẵn có / hữu ích', family: 'available, availability, prevail' },
+  { root: 'respon', label: 'RESPON', meaning: 'trả lời / tương ứng', family: 'respond, correspond, responsible' },
+  { root: 'respond', label: 'RESPOND', meaning: 'trả lời / đáp lại', family: 'respond, correspond, respondent' },
+  { root: 'respons', label: 'RESPONS', meaning: 'trả lời / chịu trách nhiệm', family: 'response, responsible, responsibility' },
+  { root: 'ent', label: 'ENT', meaning: 'đi / tồn tại', family: 'ambient, orient, absent' },
+  { root: 'amb', label: 'AMBI', meaning: 'đi xung quanh', family: 'ambience, ambient, ambitious' },
 ];
 
 const mnemonicCache = new Map<string, string>();
@@ -2746,6 +2932,68 @@ function resolveSuffixMeaning(rule: AffixRule, stem: string): string {
   return rule.meaning;
 }
 
+function findKnownCore(segment: string): { label: string; meaning: string; altRoot?: RootRule; isLocalAlt?: string } | null {
+  if (!segment || segment.length < 2) return null;
+
+  // Normalize common stem spelling shifts at suffix boundaries:
+  // e.g. "vulner" / "valu" -> "value", "elig" -> "lig", "rely/reli", "accommod" -> "commod"
+  const variants = new Set<string>([segment]);
+  if (segment.endsWith('i') && segment.length >= 4) {
+    variants.add(segment.slice(0, -1) + 'y');
+    variants.add(segment.slice(0, -1) + 'e');
+  }
+  if (segment.endsWith('abil') && segment.length >= 6) variants.add(segment.slice(0, -4));
+  if (segment.endsWith('ibil') && segment.length >= 6) variants.add(segment.slice(0, -4));
+  if (segment.endsWith('at') && segment.length >= 5) variants.add(segment.slice(0, -2) + 'ate');
+  variants.add(segment + 'e');
+  if (segment.endsWith('e') && segment.length >= 4) variants.add(segment.slice(0, -1));
+  if (/([bcdfglmnprst])\1$/.test(segment) && segment.length >= 4) {
+    variants.add(segment.slice(0, -1));
+  }
+
+  for (const cand of variants) {
+    const stemMean = COMMON_STEMS[cand];
+    if (stemMean) {
+      return { label: segment.toUpperCase(), meaning: stemMean };
+    }
+    const local = LOCAL_ROOT_MNEMONICS[cand];
+    if (local) {
+      return { label: segment.toUpperCase(), meaning: shortLocalGloss(local), isLocalAlt: local.alt };
+    }
+    const rRule = matchRoot(cand);
+    if (rRule) {
+      return { label: rRule.label, meaning: rRule.meaning, altRoot: rRule };
+    }
+  }
+  return null;
+}
+
+function peelSuffixStages(stem: string, maxSteps = 3): { core: string; suffixes: AffixRule[] }[] {
+  const stages: { core: string; suffixes: AffixRule[] }[] = [];
+  let current = stem;
+  const suffixes: AffixRule[] = [];
+  for (let i = 0; i < maxSteps; i++) {
+    const m = matchSuffix(current);
+    if (!m) break;
+    if (m.stem.length < 2) break;
+    suffixes.unshift(m.rule); // Keep outer suffixes at the end
+    current = m.stem;
+    stages.push({ core: current, suffixes: [...suffixes] });
+
+    // Handle -ability / -ibility spelling: "vulnerab" -> "vulner + -able + -ity", "eligib" -> "elig + -ible + -ity"
+    if ((m.rule.affix === 'ity' || m.rule.affix === 'ty') && /[a-z](?:ab|ib)il$/.test(current)) {
+      suffixes.unshift({
+        affix: current.slice(-4),
+        label: current.endsWith('abil') ? '-ABLE' : '-IBLE',
+        meaning: 'có thể',
+      });
+      current = current.slice(0, -4);
+      stages.push({ core: current, suffixes: [...suffixes] });
+    }
+  }
+  return stages;
+}
+
 function analyzeSingleByRules(
   rawWord: string,
   meaning: string,
@@ -2755,7 +3003,6 @@ function analyzeSingleByRules(
   if (!word || word.length < 3) return null;
 
   // Handle hyphenated words ONLY when the first part is a real morphological prefix
-  // (e.g. "co-worker", "pre-order", "non-refundable", "semi-furnished", "e-learning")
   // Never emit trivial splits like "WI + FI" or "LAST + MINUTE".
   if (word.includes('-')) {
     const parts = word.split('-').filter(Boolean);
@@ -2792,80 +3039,119 @@ function analyzeSingleByRules(
     return null;
   }
 
-  const pMatch = matchPrefix(word);
-  const afterPrefix = pMatch ? pMatch.rest : word;
+  // Try stripping 0, 1, or 2 prefixes paired with staged suffix peeling,
+  // and pick the decomposition with the highest valid morpheme count & recognized core.
+  interface CandidateSplit {
+    prefixes: { rule: AffixRule; restAfter: string }[];
+    core: string;
+    coreHit: NonNullable<ReturnType<typeof findKnownCore>>;
+    suffixes: AffixRule[];
+    score: number;
+  }
 
-  // Case 1: Stripping a transparent prefix leaves a recognized full word/stem (e.g. im+patient, un+fair, in+accurate)
-  if (pMatch && afterPrefix.length >= 3) {
-    const pMean = resolvePrefixMeaning(pMatch.rule, meaning, afterPrefix);
-    const pLabel = `${pMatch.rule.label} (${pMean})`;
-    const baseStemMean = COMMON_STEMS[afterPrefix];
-    const baseLocal = LOCAL_ROOT_MNEMONICS[afterPrefix];
-    if (baseStemMean) {
-      const arrow = meaning.trim() ? ` → ${meaning.trim()}` : ` → ${pMean} ${baseStemMean}`;
-      return {
-        mnemonic: `${pLabel} + ${afterPrefix.toUpperCase()} (${baseStemMean})${arrow}`,
-        source: 'rules',
-        note: '',
-      };
-    }
-    if (baseLocal) {
-      if (preferAlt && baseLocal.alt) {
-        return {
-          mnemonic: baseLocal.alt,
-          source: 'local',
-          note: '',
-        };
+  const candidates: CandidateSplit[] = [];
+
+  const tryEvaluate = (prefixes: { rule: AffixRule; restAfter: string }[], body: string) => {
+    // Variant A: body as-is (for single-prefix + full word, e.g. un + precedent)
+    if (prefixes.length > 0 && body.length >= 3) {
+      const wholeHit = findKnownCore(body);
+      if (wholeHit) {
+        candidates.push({
+          prefixes,
+          core: body,
+          coreHit: wholeHit,
+          suffixes: [],
+          score: prefixes.length * 3 + (wholeHit.altRoot ? 4 : 3) + body.length * 0.1,
+        });
       }
-      const shortMean = shortLocalGloss(baseLocal);
-      const arrow = meaning.trim() ? ` → ${meaning.trim()}` : ` → ${pMean} ${shortMean}`;
-      return {
-        mnemonic: `${pLabel} + ${afterPrefix.toUpperCase()} (${shortMean})${arrow}`,
-        source: 'rules',
-        note: '',
-      };
+    }
+
+    // Variant B: test EVERY suffix-peeling stage so "vulner + -ability" isn't lost to "vuln + -er"
+    for (const stage of peelSuffixStages(body, 3)) {
+      if (stage.suffixes.length > 0 && (prefixes.length + stage.suffixes.length) >= 1) {
+        const coreHit = findKnownCore(stage.core);
+        if (coreHit) {
+          candidates.push({
+            prefixes,
+            core: stage.core,
+            coreHit,
+            suffixes: stage.suffixes,
+            score: prefixes.length * 3 + stage.suffixes.length * 2.5 + (coreHit.altRoot ? 4 : 3),
+          });
+        }
+      }
+    }
+  };
+
+  // 0 prefixes
+  tryEvaluate([], word);
+
+  // 1 prefix
+  const p1 = matchPrefix(word);
+  if (p1 && p1.rest.length >= 3) {
+    tryEvaluate([{ rule: p1.rule, restAfter: p1.rest }], p1.rest);
+    // 2 prefixes (e.g. pre- + re- + quis + -ite, un- + pre- + ced + -ent + -ed, re- + im- + burs + -ment)
+    const p2 = matchPrefix(p1.rest);
+    if (p2 && p2.rest.length >= 3) {
+      tryEvaluate(
+        [
+          { rule: p1.rule, restAfter: p1.rest },
+          { rule: p2.rule, restAfter: p2.rest },
+        ],
+        p2.rest
+      );
     }
   }
 
-  // Case 2: Match suffix on remaining stem (strictly avoid inventing fake splits)
-  const sMatch = matchSuffix(afterPrefix) || matchSuffix(word);
-  const effectiveSuffix =
-    sMatch && pMatch && word.length - pMatch.rule.affix.length - sMatch.rule.affix.length < 2
-      ? null
-      : sMatch;
-
-  let core = word;
-  if (pMatch) core = core.slice(pMatch.rule.affix.length);
-  if (effectiveSuffix && core.endsWith(effectiveSuffix.rule.affix)) {
-    core = core.slice(0, core.length - effectiveSuffix.rule.affix.length);
+  // Also test stripping suffixes FIRST then 1-2 prefixes (handles suffix guards or edge cases)
+  for (const stage of peelSuffixStages(word, 2)) {
+    if (stage.suffixes.length > 0 && stage.core.length >= 5) {
+      const pt1 = matchPrefix(stage.core);
+      if (pt1 && pt1.rest.length >= 3) {
+        const hit1 = findKnownCore(pt1.rest);
+        if (hit1) {
+          candidates.push({
+            prefixes: [{ rule: pt1.rule, restAfter: pt1.rest }],
+            core: pt1.rest,
+            coreHit: hit1,
+            suffixes: stage.suffixes,
+            score: 3 + stage.suffixes.length * 2.5 + (hit1.altRoot ? 4 : 3),
+          });
+        }
+        const pt2 = matchPrefix(pt1.rest);
+        if (pt2 && pt2.rest.length >= 3) {
+          const hit2 = findKnownCore(pt2.rest);
+          if (hit2) {
+            candidates.push({
+              prefixes: [
+                { rule: pt1.rule, restAfter: pt1.rest },
+                { rule: pt2.rule, restAfter: pt2.rest },
+              ],
+              core: pt2.rest,
+              coreHit: hit2,
+              suffixes: stage.suffixes,
+              score: 6 + stage.suffixes.length * 2.5 + (hit2.altRoot ? 4 : 3),
+            });
+          }
+        }
+      }
+    }
   }
 
-  // Require the remaining core to be a REAL recognized stem OR an EXACT Latin/Greek root.
-  // Never emit unknown/truncated garbage segments like "NAR" or "CUS" or false substring matches!
-  const rootMatch = matchRoot(core);
-  const stemKey =
-    COMMON_STEMS[core]
-      ? core
-      : COMMON_STEMS[core.replace(/e$/, '')]
-      ? core.replace(/e$/, '')
-      : COMMON_STEMS[core + 'e']
-      ? core + 'e'
-      : '';
-  const stemMeaning = stemKey ? COMMON_STEMS[stemKey] : '';
-  const coreLocal = LOCAL_ROOT_MNEMONICS[core] || LOCAL_ROOT_MNEMONICS[core + 'e'];
+  const valid = candidates.filter((c) => c.prefixes.length + c.suffixes.length >= 1);
+  if (valid.length === 0) return null;
 
-  if (!stemMeaning && !rootMatch && !coreLocal) {
-    return null;
-  }
+  valid.sort((a, b) => b.score - a.score);
+  const best = valid[0];
 
-  // Alternate view when user clicks "Phân tích lại"
   if (preferAlt) {
-    if (coreLocal?.alt) {
-      return { mnemonic: coreLocal.alt, source: 'local', note: '' };
+    if (best.coreHit.isLocalAlt) {
+      return { mnemonic: best.coreHit.isLocalAlt, source: 'local', note: '' };
     }
-    if (rootMatch) {
+    if (best.coreHit.altRoot) {
+      const r = best.coreHit.altRoot;
       return {
-        mnemonic: `Gốc ${rootMatch.label} (${rootMatch.meaning}): cùng họ từ ${rootMatch.family}${formatMeaningTail(meaning)}.`,
+        mnemonic: `Gốc ${r.label} (${r.meaning}): cùng họ từ ${r.family}${formatMeaningTail(meaning)}.`,
         source: 'rules',
         note: '',
       };
@@ -2873,22 +3159,15 @@ function analyzeSingleByRules(
   }
 
   const pieces: string[] = [];
-  if (pMatch) {
-    pieces.push(`${pMatch.rule.label} (${resolvePrefixMeaning(pMatch.rule, meaning, afterPrefix)})`);
+  for (const p of best.prefixes) {
+    pieces.push(`${p.rule.label} (${resolvePrefixMeaning(p.rule, meaning, p.restAfter)})`);
   }
-  if (stemMeaning) {
-    pieces.push(`${core.toUpperCase()} (${stemMeaning})`);
-  } else if (rootMatch) {
-    pieces.push(`${rootMatch.label} (${rootMatch.meaning})`);
-  } else if (coreLocal) {
-    pieces.push(`${core.toUpperCase()} (${shortLocalGloss(coreLocal)})`);
-  }
-  if (effectiveSuffix) {
-    pieces.push(`${effectiveSuffix.rule.label} (${resolveSuffixMeaning(effectiveSuffix.rule, core)})`);
+  pieces.push(`${best.coreHit.label} (${best.coreHit.meaning})`);
+  for (const s of best.suffixes) {
+    pieces.push(`${s.label} (${resolveSuffixMeaning(s, best.core)})`);
   }
 
   if (pieces.length < 2) return null;
-
   const arrow = meaning.trim() ? ` → ${meaning.trim()}` : ' → ghép nghĩa các thành phần';
   return {
     mnemonic: `${pieces.join(' + ')}${arrow}`,
