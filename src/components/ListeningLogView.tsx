@@ -16,7 +16,7 @@ import {
   STATUS_META,
 } from '../data/constants';
 import { formatShortDate } from '../utils/srs';
-import { speakEnglish } from '../utils/speech';
+import { speakEnglish, speakListeningTranscript } from '../utils/speech';
 import { SeaCreatureSticker } from './SeaCreatureSticker';
 import { ErrorDetailModal } from './ErrorDetailModal';
 
@@ -267,7 +267,11 @@ export const ListeningLogView: React.FC<ListeningLogViewProps> = ({
                         <div className="inline-flex items-center gap-0.5">
                           <button
                             type="button"
-                            onClick={() => speakEnglish(err.evidence.replace(/"/g, '') || err.transcript)}
+                            onClick={() => {
+                              const ev = err.evidence.replace(/"/g, '').trim();
+                              if (ev) speakEnglish(ev);
+                              else speakListeningTranscript(err.transcript, err.part);
+                            }}
                             aria-label="Nghe bằng chứng"
                             title="Nghe câu mẫu"
                             className="rounded-lg p-1 text-slate-500 hover:bg-[#eef6ff] hover:text-[#196eef] transition-colors"

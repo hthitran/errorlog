@@ -827,16 +827,13 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
             onSubmit={(e) => {
               e.preventDefault();
               const { optA, optB, optC, optD, ...restLForm } = lForm;
-              const isP1 = lForm.part === 'Part 1';
               const isP2 = lForm.part === 'Part 2';
-              const hasLOpts =
-                (isP1 || isP2) &&
-                Boolean(
-                  optA.trim() ||
-                    optB.trim() ||
-                    optC.trim() ||
-                    (isP1 ? optD.trim() : '')
-                );
+              const hasLOpts = Boolean(
+                optA.trim() ||
+                  optB.trim() ||
+                  optC.trim() ||
+                  (!isP2 ? optD.trim() : '')
+              );
               const lOptions = hasLOpts
                 ? isP2
                   ? { A: optA, B: optB, C: optC }
@@ -1076,75 +1073,85 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
               />
             </div>
 
-            {(lForm.part === 'Part 1' || lForm.part === 'Part 2') && (
-              <div>
-                <label className={LABEL_CLS}>
-                  {lForm.part === 'Part 1'
-                    ? 'Các đáp án A, B, C, D (tùy chọn)'
-                    : 'Các đáp án A, B, C (tùy chọn)'}
-                </label>
-                {lForm.part === 'Part 1' ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <input
-                      type="text"
-                      value={lForm.optA}
-                      onChange={(e) => setLForm({ ...lForm, optA: e.target.value })}
-                      placeholder="A. (tùy chọn)"
-                      className={INPUT_CLS}
-                    />
-                    <input
-                      type="text"
-                      value={lForm.optB}
-                      onChange={(e) => setLForm({ ...lForm, optB: e.target.value })}
-                      placeholder="B. (tùy chọn)"
-                      className={INPUT_CLS}
-                    />
-                    <input
-                      type="text"
-                      value={lForm.optC}
-                      onChange={(e) => setLForm({ ...lForm, optC: e.target.value })}
-                      placeholder="C. (tùy chọn)"
-                      className={INPUT_CLS}
-                    />
-                    <input
-                      type="text"
-                      value={lForm.optD}
-                      onChange={(e) => setLForm({ ...lForm, optD: e.target.value })}
-                      placeholder="D. (tùy chọn)"
-                      className={INPUT_CLS}
-                    />
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    <input
-                      type="text"
-                      value={lForm.optA}
-                      onChange={(e) => setLForm({ ...lForm, optA: e.target.value })}
-                      placeholder="A. (tùy chọn)"
-                      className={INPUT_CLS}
-                    />
-                    <input
-                      type="text"
-                      value={lForm.optB}
-                      onChange={(e) => setLForm({ ...lForm, optB: e.target.value })}
-                      placeholder="B. (tùy chọn)"
-                      className={INPUT_CLS}
-                    />
-                    <input
-                      type="text"
-                      value={lForm.optC}
-                      onChange={(e) => setLForm({ ...lForm, optC: e.target.value })}
-                      placeholder="C. (tùy chọn)"
-                      className={INPUT_CLS}
-                    />
-                  </div>
-                )}
-              </div>
-            )}
+            <div>
+              <label className={LABEL_CLS}>
+                {lForm.part === 'Part 2'
+                  ? 'Các đáp án A, B, C (tùy chọn)'
+                  : 'Các đáp án A, B, C, D (tùy chọn)'}
+              </label>
+              {lForm.part === 'Part 2' ? (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <input
+                    type="text"
+                    value={lForm.optA}
+                    onChange={(e) => setLForm({ ...lForm, optA: e.target.value })}
+                    placeholder="A. (tùy chọn)"
+                    className={INPUT_CLS}
+                  />
+                  <input
+                    type="text"
+                    value={lForm.optB}
+                    onChange={(e) => setLForm({ ...lForm, optB: e.target.value })}
+                    placeholder="B. (tùy chọn)"
+                    className={INPUT_CLS}
+                  />
+                  <input
+                    type="text"
+                    value={lForm.optC}
+                    onChange={(e) => setLForm({ ...lForm, optC: e.target.value })}
+                    placeholder="C. (tùy chọn)"
+                    className={INPUT_CLS}
+                  />
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    value={lForm.optA}
+                    onChange={(e) => setLForm({ ...lForm, optA: e.target.value })}
+                    placeholder="A. (tùy chọn)"
+                    className={INPUT_CLS}
+                  />
+                  <input
+                    type="text"
+                    value={lForm.optB}
+                    onChange={(e) => setLForm({ ...lForm, optB: e.target.value })}
+                    placeholder="B. (tùy chọn)"
+                    className={INPUT_CLS}
+                  />
+                  <input
+                    type="text"
+                    value={lForm.optC}
+                    onChange={(e) => setLForm({ ...lForm, optC: e.target.value })}
+                    placeholder="C. (tùy chọn)"
+                    className={INPUT_CLS}
+                  />
+                  <input
+                    type="text"
+                    value={lForm.optD}
+                    onChange={(e) => setLForm({ ...lForm, optD: e.target.value })}
+                    placeholder="D. (tùy chọn)"
+                    className={INPUT_CLS}
+                  />
+                </div>
+              )}
+            </div>
 
             <div>
-              <label className={LABEL_CLS}>Transcript (tùy chọn)</label>
-              <textarea rows={2} value={lForm.transcript} onChange={(e) => setLForm({ ...lForm, transcript: e.target.value })} placeholder="Dán đoạn lời thoại chứa đáp án..." className={INPUT_CLS} />
+              <label className={LABEL_CLS}>
+                Transcript {lForm.part === 'Part 3' ? '(nhập W: giọng nữ, M: giọng nam)' : '(tùy chọn)'}
+              </label>
+              <textarea
+                rows={lForm.part === 'Part 3' || lForm.part === 'Part 4' ? 3 : 2}
+                value={lForm.transcript}
+                onChange={(e) => setLForm({ ...lForm, transcript: e.target.value })}
+                placeholder={
+                  lForm.part === 'Part 3'
+                    ? 'M: Excuse me, where is the conference room?\nW: It is on the third floor... (hỗ trợ W:, M:, W1:, W2:, M2:)'
+                    : 'Dán đoạn lời thoại chứa đáp án...'
+                }
+                className={INPUT_CLS}
+              />
             </div>
 
             <div>

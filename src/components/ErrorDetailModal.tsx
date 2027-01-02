@@ -17,7 +17,7 @@ import type {
   ReadingPart,
 } from '../types/toeic';
 import { SEVERITY_META, STATUS_META } from '../data/constants';
-import { speakEnglish } from '../utils/speech';
+import { speakEnglish, speakListeningTranscript } from '../utils/speech';
 
 interface ErrorDetailModalProps {
   listeningError?: ListeningError | null;
@@ -254,7 +254,7 @@ export const ErrorDetailModal: React.FC<ErrorDetailModalProps> = ({
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
-                          onClick={() => speakEnglish(listeningError.transcript, 'en-US', 0.95)}
+                          onClick={() => speakListeningTranscript(listeningError.transcript, listeningError.part, 'en-US', 0.95)}
                           className="inline-flex items-center gap-1 rounded-md border border-[#196eef]/25 bg-white px-2 py-0.5 text-[11px] font-semibold text-[#196eef] hover:bg-[#dbeafe]"
                         >
                           <Volume2 className="h-3 w-3" />
@@ -262,7 +262,7 @@ export const ErrorDetailModal: React.FC<ErrorDetailModalProps> = ({
                         </button>
                         <button
                           type="button"
-                          onClick={() => speakEnglish(listeningError.transcript, 'en-GB', 0.92)}
+                          onClick={() => speakListeningTranscript(listeningError.transcript, listeningError.part, 'en-GB', 0.92)}
                           className="inline-flex items-center gap-1 rounded-md border border-[#196eef]/25 bg-white px-2 py-0.5 text-[11px] font-semibold text-[#196eef] hover:bg-[#dbeafe]"
                         >
                           <Volume2 className="h-3 w-3" />
@@ -270,7 +270,7 @@ export const ErrorDetailModal: React.FC<ErrorDetailModalProps> = ({
                         </button>
                         <button
                           type="button"
-                          onClick={() => speakEnglish(listeningError.transcript, 'en-US', 0.72)}
+                          onClick={() => speakListeningTranscript(listeningError.transcript, listeningError.part, 'en-US', 0.72)}
                           className="inline-flex items-center gap-1 rounded-md border border-[#ff7b1c]/30 bg-white px-2 py-0.5 text-[11px] font-semibold text-[#e86007] hover:bg-[#fff3e8]"
                         >
                           <Volume2 className="h-3 w-3" />

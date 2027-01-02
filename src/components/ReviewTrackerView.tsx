@@ -23,6 +23,7 @@ import { formatShortDate, getNextDueStage, getTodayStr } from '../utils/srs';
 import {
   speakEnglish,
   speakEnglishSequence,
+  speakListeningTranscript,
   stopSpeaking,
   type SpeechSegment,
 } from '../utils/speech';
@@ -51,6 +52,7 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
   const [shuffleOptions, setShuffleOptions] = useState(true);
   const [shuffleSeed, setShuffleSeed] = useState(0);
   const [playingPart2Segment, setPlayingPart2Segment] = useState<string | null>(null);
+  const [playingTranscriptSpeaker, setPlayingTranscriptSpeaker] = useState<string | null>(null);
   const [showPart2PromptText, setShowPart2PromptText] = useState(false);
   const lastAutoPlayedKeyRef = useRef('');
 
@@ -127,12 +129,14 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
     stopSpeaking();
     lastAutoPlayedKeyRef.current = '';
     setPlayingPart2Segment(null);
+    setPlayingTranscriptSpeaker(null);
     setRetestId(null);
   }, []);
 
   const startRetest = useCallback((errorId: string) => {
     stopSpeaking();
     setPlayingPart2Segment(null);
+    setPlayingTranscriptSpeaker(null);
     setShowPart2PromptText(false);
     setRetestId(errorId);
     setRetestChoice(null);
@@ -152,7 +156,7 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
       err.kind === 'Listening' && err.part === 'Part 2' ? ['A', 'B', 'C'] : ['A', 'B', 'C', 'D'];
 
     const hasAllTexts =
-      (err.kind === 'Reading' || err.part === 'Part 2') &&
+      (err.kind === 'Reading' || err.part === 'Part 2' || err.part === 'Part 3' || err.part === 'Part 4') &&
       Boolean(err.options) &&
       baseLetters.every((l) => Boolean(err.options?.[l]?.trim()));
 
@@ -184,9 +188,20 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
   const isPart2Listening =
     activeRetest?.err?.kind === 'Listening' && activeRetest.err.part === 'Part 2';
 
+  const isPart3Or4Listening =
+    activeRetest?.err?.kind === 'Listening' &&
+    (activeRetest.err.part === 'Part 3' || activeRetest.err.part === 'Part 4');
+
+  const isAudioOnlyChoices =
+    activeRetest?.err?.kind === 'Listening' &&
+    (activeRetest.err.part === 'Part 1' || activeRetest.err.part === 'Part 2');
+
   const canShuffleActive = Boolean(
     activeRetest?.err &&
-      (activeRetest.err.kind === 'Reading' || activeRetest.err.part === 'Part 2') &&
+      (activeRetest.err.kind === 'Reading' ||
+        activeRetest.err.part === 'Part 2' ||
+        activeRetest.err.part === 'Part 3' ||
+        activeRetest.err.part === 'Part 4') &&
       displayedChoices.length > 0 &&
       displayedChoices.every((c) => Boolean(c.text))
   );
@@ -195,6 +210,10 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
     isPart2Listening &&
       activeRetest?.err &&
       (activeRetest.err.rawPrompt || displayedChoices.some((c) => Boolean(c.text)))
+  );
+
+  const hasPart3Or4TranscriptAudio = Boolean(
+    isPart3Or4Listening && activeRetest?.err?.context.trim()
   );
 
   const playPart2Audio = useCallback(
@@ -230,6 +249,7 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
       });
 
       if (segments.length === 0) return;
+      setPlayingTranscriptSpeaker(null);
       speakEnglishSequence(segments, {
         onSegmentStart: (id) => setPlayingPart2Segment(id),
         onComplete: () => setPlayingPart2Segment(null),
@@ -238,13 +258,45 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
     [activeRetest, displayedChoices]
   );
 
+  const playTranscriptAudio = useCallback(
+    (rate = 0.95) => {
+      if (!activeRetest?.err || activeRetest.err.kind !== 'Listening' || !activeRetest.err.context.trim()) {
+        return;
+      }
+      setPlayingPart2Segment(null);
+      speakListeningTranscript(activeRetest.err.context, activeRetest.err.part, 'en-US', rate, {
+        onSegmentStart: (id) => setPlayingTranscriptSpeaker(id),
+        onComplete: () => setPlayingTranscriptSpeaker(null),
+      });
+    },
+    [activeRetest]
+  );
+
   useEffect(() => {
-    if (!activeRetest?.err || !hasPart2Audio || retestRevealed) return;
-    const key = `${activeRetest.item.errorId}:${shuffleSeed}:${shuffleOptions ? '1' : '0'}`;
-    if (lastAutoPlayedKeyRef.current === key) return;
-    lastAutoPlayedKeyRef.current = key;
-    playPart2Audio(0.95);
-  }, [activeRetest, hasPart2Audio, shuffleSeed, shuffleOptions, retestRevealed, playPart2Audio]);
+    if (!activeRetest?.err || retestRevealed) return;
+    if (hasPart2Audio) {
+      const key = `p2:${activeRetest.item.errorId}:${shuffleSeed}:${shuffleOptions ? '1' : '0'}`;
+      if (lastAutoPlayedKeyRef.current === key) return;
+      lastAutoPlayedKeyRef.current = key;
+      playPart2Audio(0.95);
+      return;
+    }
+    if (hasPart3Or4TranscriptAudio) {
+      const key = `t34:${activeRetest.item.errorId}:${shuffleSeed}`;
+      if (lastAutoPlayedKeyRef.current === key) return;
+      lastAutoPlayedKeyRef.current = key;
+      playTranscriptAudio(0.95);
+    }
+  }, [
+    activeRetest,
+    hasPart2Audio,
+    hasPart3Or4TranscriptAudio,
+    shuffleSeed,
+    shuffleOptions,
+    retestRevealed,
+    playPart2Audio,
+    playTranscriptAudio,
+  ]);
 
   const selectedOrigLetter: AnswerChoice | null = useMemo(() => {
     if (!retestChoice) return null;
@@ -289,6 +341,7 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
       } else if (e.key === 'Enter' && retestChoice) {
         stopSpeaking();
         setPlayingPart2Segment(null);
+        setPlayingTranscriptSpeaker(null);
         setRetestRevealed(true);
       }
     };
@@ -553,15 +606,17 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
                     type="button"
                     disabled={retestRevealed}
                     onClick={() => {
-                      stopSpeaking();
-                      setPlayingPart2Segment(null);
+                      if (hasPart2Audio) {
+                        stopSpeaking();
+                        setPlayingPart2Segment(null);
+                      }
                       setShuffleOptions((v) => !v);
                       setRetestChoice(null);
                     }}
                     title={
                       isPart2Listening
                         ? 'Xáo trộn thứ tự đáp án A/B/C và đọc audio theo thứ tự mới'
-                        : 'Xáo trộn thứ tự đáp án A/B/C/D để tránh nhớ vẹt vị trí'
+                        : 'Xáo trộn thứ tự đáp án để tránh nhớ vẹt vị trí'
                     }
                     className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
                       shuffleOptions
@@ -665,7 +720,7 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
                       )}
                     </div>
                   </div>
-                ) : (
+                ) : hasPart3Or4TranscriptAudio ? null : (
                   <div className="rounded-xl border border-[#196eef]/25 bg-[#eef6ff] p-4 flex items-start gap-3">
                     <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#196eef] text-white shrink-0 mt-0.5">
                       <Headphones className="h-4 w-4" />
@@ -687,42 +742,69 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
                 )}
 
                 {activeRetest.err.context && (
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-slate-600">Hỗ trợ nghe từ bản chép lời</span>
                       <div className="flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setPlayingPart2Segment(null);
-                            speakEnglish(activeRetest.err!.context, 'en-US', 0.8);
-                          }}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#196eef] hover:bg-[#eef6ff]"
-                        >
-                          <Volume2 className="h-3.5 w-3.5" />
-                          <span>Đọc chậm 0.8x</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setPlayingPart2Segment(null);
-                            speakEnglish(activeRetest.err!.context, 'en-US', 1.0);
-                          }}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#196eef] hover:bg-[#eef6ff]"
-                        >
-                          <Volume2 className="h-3.5 w-3.5" />
-                          <span>Đọc 1x</span>
-                        </button>
+                        <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#196eef] text-white shrink-0">
+                          <Headphones className="h-3.5 w-3.5" />
+                        </span>
+                        <span className="text-xs font-semibold text-slate-700">Transcript</span>
+                        {playingTranscriptSpeaker && (
+                          <span
+                            className={`rounded-md px-2 py-0.5 text-[11px] font-bold ${
+                              playingTranscriptSpeaker.startsWith('male')
+                                ? 'bg-[#dbeafe] text-[#1155c7]'
+                                : 'bg-[#fce7f3] text-[#9d174d]'
+                            }`}
+                          >
+                            {activeRetest.err.part === 'Part 3'
+                              ? playingTranscriptSpeaker.startsWith('male')
+                                ? `Nam (${playingTranscriptSpeaker.split(':')[1] || 'M'})`
+                                : `Nữ (${playingTranscriptSpeaker.split(':')[1] || 'W'})`
+                              : playingTranscriptSpeaker.startsWith('male')
+                              ? 'Giọng nam'
+                              : 'Giọng nữ'}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {playingTranscriptSpeaker ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              stopSpeaking();
+                              setPlayingTranscriptSpeaker(null);
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-rose-700"
+                          >
+                            <Square className="h-3 w-3 fill-current" />
+                            <span>Dừng</span>
+                          </button>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => playTranscriptAudio(0.95)}
+                              className="inline-flex items-center gap-1 rounded-lg bg-[#196eef] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#1155c7]"
+                            >
+                              <Volume2 className="h-3.5 w-3.5" />
+                              <span>Nghe lại</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => playTranscriptAudio(0.78)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-[#196eef] hover:bg-[#eef6ff]"
+                            >
+                              <span>0.8x</span>
+                            </button>
+                          </>
+                        )}
                       </div>
                     </div>
 
-                    {retestRevealed ? (
-                      <p className="text-[13px] leading-relaxed text-slate-800 whitespace-pre-line pt-1.5 border-t border-slate-200/80">
+                    {retestRevealed && (
+                      <p className="text-[13px] leading-relaxed text-slate-800 whitespace-pre-line pt-2 border-t border-slate-200/80">
                         {activeRetest.err.context}
-                      </p>
-                    ) : (
-                      <p className="text-xs italic text-slate-500 pt-1.5 border-t border-slate-200/80">
-                        Đang ẩn bản chép lời — chọn đáp án và bấm kiểm tra để mở khóa bản chép lời &amp; đáp án.
                       </p>
                     )}
                   </div>
@@ -810,7 +892,7 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
                         {displayLetter}
                       </span>
                       <span className="flex-1 leading-snug">
-                        {activeRetest.err!.kind === 'Listening' && !retestRevealed
+                        {isAudioOnlyChoices && !retestRevealed
                           ? `Đáp án ${displayLetter}`
                           : text || `Đáp án ${displayLetter}`}
                       </span>
@@ -826,6 +908,7 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
                         type="button"
                         onClick={() => {
                           setPlayingPart2Segment(null);
+                          setPlayingTranscriptSpeaker(null);
                           speakEnglish(text, 'en-US', 0.95);
                         }}
                         aria-label={`Nghe đáp án ${displayLetter}`}
@@ -855,6 +938,7 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
                   onClick={() => {
                     stopSpeaking();
                     setPlayingPart2Segment(null);
+                    setPlayingTranscriptSpeaker(null);
                     setRetestRevealed(true);
                   }}
                   className="rounded-xl bg-[#196eef] px-5 py-2 text-sm font-semibold text-white hover:bg-[#1155c7] disabled:bg-slate-200 disabled:text-slate-400 transition-colors"
