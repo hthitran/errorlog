@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Check,
@@ -52,6 +52,7 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
   const [shuffleSeed, setShuffleSeed] = useState(0);
   const [playingPart2Segment, setPlayingPart2Segment] = useState<string | null>(null);
   const [showPart2PromptText, setShowPart2PromptText] = useState(false);
+  const lastAutoPlayedKeyRef = useRef('');
 
   const today = getTodayStr();
 
@@ -124,6 +125,7 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
 
   const closeRetest = useCallback(() => {
     stopSpeaking();
+    lastAutoPlayedKeyRef.current = '';
     setPlayingPart2Segment(null);
     setRetestId(null);
   }, []);
@@ -213,10 +215,10 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
         const isLast = idx === displayedChoices.length - 1;
         segments.push({
           id: c.displayLetter,
-          text: `Option ${c.displayLetter}.`,
+          text: `${c.displayLetter}.`,
           accent: 'en-US',
           rate: Math.min(1.0, rate + 0.03),
-          pauseAfterMs: 240,
+          pauseAfterMs: 220,
         });
         segments.push({
           id: c.displayLetter,
@@ -235,6 +237,14 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
     },
     [activeRetest, displayedChoices]
   );
+
+  useEffect(() => {
+    if (!activeRetest?.err || !hasPart2Audio || retestRevealed) return;
+    const key = `${activeRetest.item.errorId}:${shuffleSeed}:${shuffleOptions ? '1' : '0'}`;
+    if (lastAutoPlayedKeyRef.current === key) return;
+    lastAutoPlayedKeyRef.current = key;
+    playPart2Audio(0.95);
+  }, [activeRetest, hasPart2Audio, shuffleSeed, shuffleOptions, retestRevealed, playPart2Audio]);
 
   const selectedOrigLetter: AnswerChoice | null = useMemo(() => {
     if (!retestChoice) return null;
@@ -578,98 +588,80 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
             {activeRetest.err.kind === 'Listening' && (
               <div className="space-y-3">
                 {hasPart2Audio ? (
-                  <div className="rounded-xl border border-[#196eef]/25 bg-[#eef6ff] p-4 space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2.5">
-                      <div className="flex items-center gap-2.5">
-                        <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#196eef] text-white shrink-0">
-                          <Headphones className="h-4 w-4" />
+                  <div className="rounded-xl border border-[#196eef]/25 bg-[#eef6ff] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#196eef] text-white shrink-0 mr-1">
+                        <Headphones className="h-3.5 w-3.5" />
+                      </span>
+                      {activeRetest.err.rawPrompt && (
+                        <span
+                          className={`rounded-md px-2 py-0.5 font-semibold transition-colors ${
+                            playingPart2Segment === 'prompt'
+                              ? 'bg-[#196eef] text-white'
+                              : 'bg-white text-slate-600 border border-slate-200'
+                          }`}
+                        >
+                          Câu hỏi
                         </span>
-                        <div className="min-w-0">
-                          <p className="text-sm font-bold text-[#1155c7]">
-                            Audio Part 2 (đọc câu hỏi &amp; A, B, C)
-                          </p>
-                          <p className="text-xs text-slate-600">
-                            {canShuffleActive && shuffleOptions
-                              ? 'Đáp án A/B/C đang được xáo — audio sẽ đọc đúng theo thứ tự mới.'
-                              : 'Nghe audio trực tiếp và chọn A, B hoặc C trước khi mở chữ.'}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {playingPart2Segment ? (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              stopSpeaking();
-                              setPlayingPart2Segment(null);
-                            }}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700"
-                          >
-                            <Square className="h-3.5 w-3.5 fill-current" />
-                            <span>Dừng</span>
-                          </button>
-                        ) : (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => playPart2Audio(0.95)}
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-[#196eef] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1155c7]"
-                            >
-                              <Volume2 className="h-3.5 w-3.5" />
-                              <span>Nghe câu hỏi &amp; A/B/C</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => playPart2Audio(0.78)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-[#196eef]/30 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#1155c7] hover:bg-[#dbeafe]"
-                            >
-                              <Volume2 className="h-3.5 w-3.5" />
-                              <span>0.8x</span>
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#196eef]/15 text-xs">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {activeRetest.err.rawPrompt && (
+                      )}
+                      {displayedChoices.map((c) => {
+                        if (!c.text) return null;
+                        const isPlayingOpt = playingPart2Segment === c.displayLetter;
+                        return (
                           <span
+                            key={c.displayLetter}
                             className={`rounded-md px-2 py-0.5 font-semibold transition-colors ${
-                              playingPart2Segment === 'prompt'
-                                ? 'bg-[#196eef] text-white'
+                              isPlayingOpt
+                                ? 'bg-[#ff7b1c] text-white'
                                 : 'bg-white text-slate-600 border border-slate-200'
                             }`}
                           >
-                            Câu hỏi
+                            {c.displayLetter}
                           </span>
-                        )}
-                        {displayedChoices.map((c) => {
-                          if (!c.text) return null;
-                          const isPlayingOpt = playingPart2Segment === c.displayLetter;
-                          return (
-                            <span
-                              key={c.displayLetter}
-                              className={`rounded-md px-2 py-0.5 font-semibold transition-colors ${
-                                isPlayingOpt
-                                  ? 'bg-[#ff7b1c] text-white'
-                                  : 'bg-white text-slate-600 border border-slate-200'
-                              }`}
-                            >
-                              {c.displayLetter}
-                            </span>
-                          );
-                        })}
-                      </div>
+                        );
+                      })}
+                    </div>
 
+                    <div className="flex flex-wrap items-center gap-1.5">
                       {!retestRevealed && activeRetest.err.rawPrompt && (
                         <button
                           type="button"
                           onClick={() => setShowPart2PromptText((v) => !v)}
-                          className="text-xs font-semibold text-[#1155c7] hover:underline"
+                          className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 hover:text-[#1155c7]"
                         >
-                          {showPart2PromptText ? 'Ẩn chữ câu hỏi' : 'Hiện chữ câu hỏi'}
+                          {showPart2PromptText ? 'Ẩn chữ' : 'Hiện chữ'}
                         </button>
+                      )}
+                      {playingPart2Segment ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            stopSpeaking();
+                            setPlayingPart2Segment(null);
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-rose-700"
+                        >
+                          <Square className="h-3 w-3 fill-current" />
+                          <span>Dừng</span>
+                        </button>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => playPart2Audio(0.95)}
+                            className="inline-flex items-center gap-1 rounded-lg bg-[#196eef] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#1155c7]"
+                          >
+                            <Volume2 className="h-3.5 w-3.5" />
+                            <span>Nghe lại</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => playPart2Audio(0.78)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#196eef]/30 bg-white px-2 py-1 text-xs font-semibold text-[#1155c7] hover:bg-[#dbeafe]"
+                          >
+                            <span>0.8x</span>
+                          </button>
+                        </>
                       )}
                     </div>
                   </div>
@@ -736,7 +728,7 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
                   </div>
                 )}
 
-                {(!hasPart2Audio || retestRevealed || showPart2PromptText || !activeRetest.err.rawPrompt) ? (
+                {(!hasPart2Audio || retestRevealed || showPart2PromptText || !activeRetest.err.rawPrompt) && (
                   <div className="flex items-start justify-between gap-2 pt-1">
                     <h2 className="text-base font-bold text-slate-900">
                       {activeRetest.err.questionNo ? `${activeRetest.err.questionNo}. ` : ''}
@@ -757,10 +749,6 @@ export const ReviewTrackerView: React.FC<ReviewTrackerViewProps> = ({
                       </button>
                     )}
                   </div>
-                ) : (
-                  <p className="text-xs italic text-slate-500 pt-1">
-                    Câu {activeRetest.err.questionNo || '?'} · Đang ẩn chữ câu hỏi &amp; các đáp án A/B/C — bấm &ldquo;Nghe câu hỏi &amp; A/B/C&rdquo; ở trên để nghe và chọn đáp án.
-                  </p>
                 )}
               </div>
             )}
